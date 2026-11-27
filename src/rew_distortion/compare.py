@@ -1,0 +1,98 @@
+"""Vergleich zwischen Messungen (Spezifikation 1.3, §5.3, §6, §6.1).
+
+Vergleichseingrenzung: nur gemeinsame Frequenzen (exakte Gleichheit der geparsten Werte, §4 Regel 4).
+Am gemeinsamen Punkt werden THD und Profil auf S∩ neu berechnet (§5.3). Einzelwerte bleiben unverändert.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, replace
+
+from .models import DistortionCurve, DistortionPoint
+from .quality.rules import DUPLICATE_TITLE, NOISE_LIMITED, comparison_grid_flags, harmonic_set_mismatch_at
+from .validation.consistency import HARMONIC_SET_MISMATCH, ProfileComparison, compare_profiles
+
+
+@dataclass(frozen=True)
+class PointComparison:
+    """Vergleich an einer gemeinsamen Frequenz. Die vollständigen Punkte beider Seiten bleiben erhalten."""
+
+    freq_hz: float
+    first: DistortionPoint
+    second: DistortionPoint
+    profile: ProfileComparison | None
+
+
+@dataclass(frozen=True)
+class CurveComparison:
+    """Ergebnis eines Vergleichs zweier Kurven (§6.1: je Vergleich).
+
+    ``share_noise_limited`` ist None, wenn keine gemeinsame Frequenz existiert (N5: kein Ersatzwert).
+    ``noise_threshold_db`` ist die gemeinsame Schwelle, sonst None.
+    """
+
+    first_uuid: str
+    second_uuid: str
+    common_freqs: tuple[float, ...]
+    flags: tuple[str, ...]
+    n_noise_limited: int
+    share_noise_limited: float | None
+    noise_threshold_db: float | None
+    first_noise_threshold_db: float | None
+    second_noise_threshold_db: float | None
+    points: tuple[PointComparison, ...]
+
+
+def compare_curves(first: DistortionCurve, second: DistortionCurve) -> CurveComparison:
+    """Vergleicht zwei analysierte Kurven auf gemeinsamen Frequenzen."""
+    flags = list(comparison_grid_flags(first, second))
+
+    def add(flag: str) -> None:
+        if flag not in flags:
+            flags.append(flag)
+
+    second_by_freq = {p.freq_hz: p for p in second.points}
+    pairs = [(p, second_by_freq[p.freq_hz]) for p in first.points if p.freq_hz in second_by_freq]
+
+    points: list[PointComparison] = []
+    n_noise = 0
+    for a, b in pairs:
+        if harmonic_set_mismatch_at(a, b):
+            add(HARMONIC_SET_MISMATCH)
+        cmp = None
+        if a.profile is not None and b.profile is not None:
+            cmp = compare_profiles(a.profile, b.profile)
+            for f in cmp.flags:
+                add(f)
+        points.append(PointComparison(a.freq_hz, a, b, cmp))
+        if NOISE_LIMITED in a.quality_flags or NOISE_LIMITED in b.quality_flags:
+            n_noise += 1
+
+    share = round(100 * n_noise / len(pairs), 1) if pairs else None
+    threshold = first.noise_threshold_db if first.noise_threshold_db == second.noise_threshold_db else None
+    return CurveComparison(
+        first_uuid=first.uuid,
+        second_uuid=second.uuid,
+        common_freqs=tuple(a.freq_hz for a, _ in pairs),
+        flags=tuple(flags),
+        n_noise_limited=n_noise,
+        share_noise_limited=share,
+        noise_threshold_db=threshold,
+        first_noise_threshold_db=first.noise_threshold_db,
+        second_noise_threshold_db=second.noise_threshold_db,
+        points=tuple(points),
+    )
+
+
+def apply_set_flags(curves: tuple[DistortionCurve, ...]) -> tuple[DistortionCurve, ...]:
+    """Setzt DUPLICATE_TITLE auf alle Kurven, deren Titel mehrfach vorkommt. UUID entscheidet (§6)."""
+    counts: dict[str, int] = {}
+    for c in curves:
+        counts[c.ref.title] = counts.get(c.ref.title, 0) + 1
+    out = []
+    for c in curves:
+        if counts[c.ref.title] > 1 and DUPLICATE_TITLE not in c.quality_flags:
+            out.append(replace(c, quality_flags=c.quality_flags + (DUPLICATE_TITLE,)))
+        else:
+            out.append(c)
+    return tuple(out)
