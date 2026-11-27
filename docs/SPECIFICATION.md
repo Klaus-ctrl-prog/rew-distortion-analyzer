@@ -1,0 +1,302 @@
+# Spezifikation REW-Verzerrungsanalysator – Stufe 1: THD und Harmonische über der Frequenz
+
+| | |
+|---|---|
+| Version | **1.3** |
+| Status | **FREIGEGEBEN (27.11.2026) – ausschließlich als Grundlage für die weitere Projektplanung.** Keine Freigabe für Implementierung, REW-Abfragen, Messungen oder Fixture-Erstellung. Offene Punkte (§9) bleiben OFFEN. |
+| Stand | 27.11.2026 |
+| Datengrundlage | REW 5.40 Beta 135, API 0.9.8. 9 reale Sweep-Messungen (1 × REW 5.40 beta 115, 8 × REW 5.20.13), abgefragt mit ppo = 3: 260 Zeilen, davon 251 mit Harmonischen; 1715 Hn-Werte, 260 Noise-Werte. Ausschließlich per GET gelesen und **im Speicher** ausgewertet; gesicherte Rohbytes bzw. Fixtures existieren noch nicht (§8.1, §9). |
+| Kennzeichnung | **BESTÄTIGT** an diesen Daten nachgewiesen · **ABGELEITET** aus nachgewiesenen Daten oder Theorie gefolgert · **OFFEN** nicht belegt · **FESTLEGUNG** Projektleiter-Entscheidung bzw. Projektregel, keine Messaussage |
+| Projektgrenze | Vollständig eigenständiges Projekt; keine gemeinsame Architektur, kein gemeinsamer Code, keine gemeinsamen Abhängigkeiten oder Projektstruktur mit Spatial-Analyzer (FESTLEGUNG). |
+
+## 1. Umfang und Aussagegrenze
+
+**Enthalten:** THD, Harmonische H2–H9 einzeln, Harmonischenprofil, Noise und Fundamentalpegel über der Frequenz; Qualitätsbewertung; Vergleich zwischen Messungen.
+**Nicht enthalten:** Kompression (keine Pegelreihen), IMD, Stepped-/RTA-Daten, Spannungs-/Leistungsangaben, POST/PUT/DELETE, Subscriptions.
+
+**Aussagegrenze (FESTLEGUNG):** Stufe 1 interpretiert und reproduziert REW-Daten. Alle Tests (§8) belegen ausschließlich die **korrekte Interpretation und Reproduktion der REW-Daten**, **nicht** die absolute physikalische Messgenauigkeit (ob REWs Werte die tatsächliche Verzerrung der Messkette richtig wiedergeben). Ein solcher Nachweis erfordert eine unabhängige Referenz mit bekannter Verzerrung und ist nicht Teil von Stufe 1.
+
+## 2. API-Vertrag
+
+| Endpunkt | Nutzung | Status |
+|---|---|---|
+| `GET /version` | Provenienz (`message`) | BESTÄTIGT |
+| `GET /measurements` | Map `index → MeasurementSummary`; **nur `uuid`** wird verwendet | BESTÄTIGT |
+| `GET /measurements/{uuid}` | Provenienz pro Messung | BESTÄTIGT |
+| `GET /measurements/{uuid}/distortion?unit=dBFS&ppo=3` | Hauptdaten | BESTÄTIGT |
+| `GET /measurements/{uuid}/distortion?unit=percent&ppo=3` | Gegenprobe; Frequenzen nach dem Parsen exakt gleich, Zeilenlängen identisch zur dBFS-Abfrage; ohne `unit` identisch mit `percent` | BESTÄTIGT |
+| Fehler | HTTP 404 mit `{"message": …}` → `MEASUREMENT_NOT_FOUND` | BESTÄTIGT |
+
+**Rohantworten:** REW liefert JSON eingerückt formatiert (BESTÄTIGT, in GET-Ausgaben beobachtet). Maßgeblich für die Provenienz sind daher ausschließlich die empfangenen Bytes (§3 `RawResponse`).
+
+**ppo (FESTLEGUNG):** Alle Nachweise, Toleranzen und Fixtures beruhen auf **ppo = 3**. Andere Werte sind abfragbar, gelten aber als ungeprüft (`PPO_UNVERIFIED`, §6). Für ppo = 12 ist nur die Struktur belegt (Zeilen-Array, 132 Zeilen; BESTÄTIGT).
+
+**Antwortformat (BESTÄTIGT; weicht von `doc.json` ab, das `data` als flaches `number[]` beschreibt):**
+
+```
+{ "measurement": <Titel, keine ID>,
+  "type": "THD vs frequency with stimulus sine sweep",
+  "columnHeaders": [ … siehe §2.1 … ],
+  "data": [[f, Fund, THD, Noise, H2, …], …] }      ← Zeilen-Array, Zeilenlänge 4–12
+```
+
+### 2.1 Spaltenköpfe (wörtlich, je Einheit genau eine Variante, BESTÄTIGT)
+
+| Abfrage | `columnHeaders` (12 Einträge) |
+|---|---|
+| `unit=dBFS` | `"Freq (Hz)", "Fundamental (dBFS)", "THD (dBFS)", "Noise (dBFS)", "H2 (dBFS)", "H3 (dBFS)", "H4 (dBFS)", "H5 (dBFS)", "H6 (dBFS)", "H7 (dBFS)", "H8 (dBFS)", "H9 (dBFS)"` |
+| `unit=percent` | `"Freq (Hz)", "Fundamental (dB)", "THD (%)", "Noise (%)", "H2 (%)", "H3 (%)", "H4 (%)", "H5 (%)", "H6 (%)", "H7 (%)", "H8 (%)", "H9 (%)"` |
+
+Bei `unit=percent` ist das Fundamental in `dB`, kein Prozentwert.
+
+## 3. Datenmodell
+
+| Objekt | Felder | Pflicht |
+|---|---|---|
+| `RawResponse` | `request_path` (inkl. Query), `http_status`, `fetched_at_utc` (ISO 8601, Zeitpunkt des vollständigen Empfangs), `byte_length`, `raw_bytes`, `raw_sha256` (SHA-256 über `raw_bytes` = **unverändert empfangene Antwortbytes**, vor JSON-Parsing) | alle (FESTLEGUNG) |
+| `SourceInfo` | Verweise `raw_version`, `raw_measurement_list` (kann von mehreren Messungen geteilt werden), `raw_summary`, `raw_distortion_dbfs`, `raw_distortion_pct` (je `RawResponse`); `api_version`, `rew_version`, `sample_rate`, `start_freq`, `end_freq`, `date`, `ppo`, `mic_cal_path`, `soundcard_cal_path`, `spl_offset_db`, `timing_reference`, `signal_to_noise_db` | **Pflicht:** alle fünf Verweise, `api_version`, `rew_version`, `sample_rate`, `start_freq`, `end_freq`, `date`, `ppo`. **Optional (FESTLEGUNG, C1):** `mic_cal_path`, `soundcard_cal_path`, `spl_offset_db`, `timing_reference`, `signal_to_noise_db`; Fehlen wird über §6 behandelt. `signal_to_noise_db` fehlt bei REW 5.20.13 (BESTÄTIGT); übrige optionale Felder bei allen 9 Messungen vorhanden (BESTÄTIGT). Kein eigener Zeitpunkt, kein eigener Hash. |
+| `UserInput` | `spl_calibration_confirmed` (bool, Standard `false`), je `uuid` durch Nutzer/Projektleiter gesetzt, nicht aus REW; Eingabeweg wird in der Implementierung festgelegt | Pflicht mit Standardwert (FESTLEGUNG) |
+| `MeasurementRef` | `uuid` (einzige Identität); `title`, `notes` nur Anzeige | `uuid` |
+| `DistortionPoint` | `freq_hz`, `fund_dbfs`, `noise_dbfs`, `rew_thd_pct`, `rew_noise_pct`, `rew_thd_dbfs_raw` (nur Diagnose), `harmonics: {n: dbfs}` und `rew_harmonics_pct: {n: pct}` nur für tatsächlich gelieferte n, `thd_pct` (eigen), `thd_harmonic_count`, `profile` (§5.3), `quality_flags` | **Pflicht:** `freq_hz`, `fund_dbfs`, `noise_dbfs`, `rew_thd_pct`, `rew_noise_pct`, `rew_thd_dbfs_raw` (erste 4 Spalten, in jeder Zeile vorhanden; BESTÄTIGT). `thd_pct` und `profile` nur ohne `NO_HARMONICS` (§5.2). |
+| `DistortionCurve` | `ref`, `source`, `points` (Frequenz streng steigend), `quality_flags` | alle |
+
+Die beiden Distortion-Abfragen sind nicht atomar; beide Zeitpunkte werden über ihre `RawResponse` gespeichert. Ein eigener Hinweis hierfür ist bewusst nicht vorgesehen (FESTLEGUNG, C3). Ob beide Abfragen denselben Messungsstand zeigen, ist OFFEN (§9).
+
+## 4. Parser-Regeln
+
+1. `type` muss exakt `"THD vs frequency with stimulus sine sweep"` sein, sonst `UNSUPPORTED_TYPE`.
+2. `columnHeaders` muss **wörtlich** der Variante aus §2.1 für die angefragte Einheit entsprechen, sonst `UNEXPECTED_HEADERS`.
+3. Jede Zeile ist ein Array mit 4 bis 12 endlichen Zahlen; Positionszuordnung; fehlende Harmonische am Zeilenende = „nicht gemessen“, **nicht 0**. Flaches Zahlenarray → `INVALID_DATA_LAYOUT`.
+   3a. `freq_hz > 0`, sonst `INVALID_VALUE` (FESTLEGUNG; beobachtete Minima 10 Hz bzw. 20 Hz, BESTÄTIGT).
+   3b. Bei `unit=percent` gilt für `THD (%)`, `Noise (%)`, `H2 (%)`…`H9 (%)`: Wert ≥ 0, sonst `INVALID_VALUE`. `Fundamental (dB)` ist ausgenommen (FESTLEGUNG; kein negativer Prozentwert beobachtet, BESTÄTIGT).
+4. Frequenzen streng steigend. dBFS- und Prozentabfrage müssen identische Zeilenlängen und **exakt gleiche Frequenzen** haben, sonst `UNIT_MISMATCH`. Verglichen werden die **nach dem JSON-Parsen** erhaltenen Gleitkommawerte ohne Toleranz; unterschiedliche Schreibweisen desselben Wertes (z. B. `1000` und `1000.0`) gelten als gleich, jeder abweichende geparste Wert als ungleich. Exaktheit an allen 9 Messungen BESTÄTIGT.
+5. `measurement` wird nie zur Zuordnung verwendet.
+
+Keine Plausibilitätsgrenze für dBFS-Werte über „endlich“ hinaus (OFFEN, §9).
+
+**Parser-Fehler** (`UNSUPPORTED_TYPE`, `UNEXPECTED_HEADERS`, `INVALID_DATA_LAYOUT`, `INVALID_VALUE`, `UNIT_MISMATCH`, `MEASUREMENT_NOT_FOUND`) brechen den Import der betroffenen Messung ab; sie sind keine Qualitätsregeln im Sinne von §6.
+
+## 5. Analyseformeln
+
+Alle relativen Größen werden **ausschließlich aus dBFS-Werten** gebildet, nie aus gerundeten REW-Prozentwerten.
+
+| Größe | Formel | Nachweis (ppo = 3, im Speicher) |
+|---|---|---|
+| Amplitudenverhältnis | `a_n = 10^((Hn_dbfs − fund_dbfs)/20)`, n ∈ S | Grundlage aller folgenden Größen |
+| Hn relativ | `Hn_pct = 100·a_n` | 1715 Werte; max \|Diff.\| 0,058378 pp; max Diff./B 0,994840 (BESTÄTIGT) |
+| Noise relativ | `Noise_pct = 100·10^((noise_dbfs − fund_dbfs)/20)` | 260 Werte; max \|Diff.\| 0,055574 pp; max Diff./B 0,992611 (BESTÄTIGT) |
+| THD (eigen) | `THD_pct = 100·sqrt(Σ_{n∈S} a_n²)`; `THD_dB = 20·log10(THD_pct/100)` | 251 Zeilen; max Diff./B 0,958091; absolut ≤ 0,053 pp (BESTÄTIGT) |
+| REW-THD-Spalte dBFS | **nicht verwenden**; nur `rew_thd_dbfs_raw` zur Diagnose (§6 `REW_THD_DBFS_INCONSISTENT`) | konsistent bei 2/9 (≤ 0,182 dB), fehlerhaft bei 7/9 (≥ 58,466 dB) (BESTÄTIGT); Ursache beider Abweichungen OFFEN |
+| Fundamental SPL | `fund_spl = fund_dbfs + spl_offset_db − 20·log10(√2)` (= 3,0103 dB) | Übereinstimmung mit REW `Fundamental (dB)` −0,0007 … +0,0003 dB (BESTÄTIGT); Deutung als Spitzen-/Effektivwert ABGELEITET. Ausgabe nur ohne `NO_CALIBRATION` und `CALIBRATION_UNCONFIRMED` (§6). |
+
+**S** = Menge der in der Zeile gelieferten Harmonischen; da Harmonische nur am Zeilenende fehlen, gilt immer S = {2, …, k} mit 2 ≤ k ≤ 9 (BESTÄTIGT). `thd_harmonic_count` = \|S\| = k − 1 wird immer mitgeführt.
+
+**THD-Zusammensetzung:** BESTÄTIGT ist, dass die REW-THD in Prozent in allen 251 Zeilen innerhalb B(T) mit `100·sqrt(Σ_{n∈S} a_n²)` übereinstimmt. ABGELEITET ist daraus, dass die REW-THD in Prozent nur die Komponenten aus S enthält. Für die REW-THD in dBFS gilt diese Ableitung wegen der Restabweichung bis 0,182 dB nicht (OFFEN, §9).
+
+### 5.1 Toleranzschranke B(x)
+
+**B(x) = Quantum(x) / 2 + 1,2·10⁻⁴ · x**
+
+x = **von REW gelieferter Prozentwert** der jeweiligen Größe (`THD (%)`, `Hn (%)`, `Noise (%)`). „B(T)“ bezeichnet B angewendet auf T = `THD (%)`.
+
+| Intervall von x (in %) | Quantum(x) |
+|---|---|
+| 10 ≤ x | 0,1 |
+| 1 ≤ x < 10 | 0,01 |
+| 0,01 ≤ x < 1 | 0,001 |
+| 0 < x < 0,01 | 0,0001 |
+| x = 0 | keine Toleranzprüfung (THD: vorher `NO_HARMONICS`; Hn, Noise: nicht beobachtet) |
+
+Quantum wird immer aus dem REW-Wert bestimmt, nie aus dem eigenen Wert.
+
+**Begründung (ABGELEITET):** Hn- und Noise-Prozentwerte hängen nur vom Verhältnis zum Fundamental ab; beide dBFS-Werte sind auf ±0,0005 dB gerundet → Verhältnis ±0,001 dB → ≤ 1,151·10⁻⁴ relativ (abgedeckt durch 1,2·10⁻⁴). Die THD als RSS überschreitet den größten relativen Einzelfehler nicht. Hinzu kommt REWs Anzeigerundung ≤ Quantum/2. Voraussetzung: REW bildet die Prozentwerte aus ungerundeten internen Werten (OFFEN, §9). Alle REW-Prozentwerte der 9 Messungen liegen ohne Ausnahme auf dem Quantum-Raster (BESTÄTIGT); die Regel selbst ist daraus abgeleitet (ABGELEITET).
+
+### 5.2 Sonderfall NO_HARMONICS (BESTÄTIGT, unverändert)
+
+Zeile mit genau 4 Werten: keine Harmonischen; REW meldet THD = `0.0` dBFS bzw. `0.0` % als Ersatzwert. Es gibt keine eigene THD (`thd_pct` entfällt), kein Profil, keine THD-Toleranzprüfung und keine `REW_THD_DBFS_INCONSISTENT`-Prüfung. Noise-Prüfung und `NOISE_LIMITED` gelten weiterhin. Keine Zeile mit Harmonischen hat REW-THD = 0 (BESTÄTIGT).
+
+### 5.3 Harmonischenprofil (Definitionen: FESTLEGUNG)
+
+Nur für Zeilen ohne `NO_HARMONICS`. Mit `a_n` und S aus §5:
+
+```
+P         = Σ_{n∈S} a_n²                        (= THD² linear)
+share_n   = a_n² / P                            (Leistungsanteil von Hn, n ∈ S)
+share_H2  = share_2                             (nur wenn 3 ∈ S)
+share_H3  = share_3                             (nur wenn 3 ∈ S)
+even      = Σ_{n∈S, n gerade}   a_n² / P        (nur wenn 3 ∈ S)
+odd       = Σ_{n∈S, n ungerade} a_n² / P        (nur wenn 3 ∈ S)
+H2_H3_db  = H2_dbfs − H3_dbfs                   (nur wenn 3 ∈ S)
+profile_set = S                                 (immer)
+```
+
+- Σ share_n = 1 und even + odd = 1 (ABGELEITET, mathematisch).
+- **Fehlende H3 (S = {2}):** `share_H2`, `share_H3`, `even`, `odd`, `H2_H3_db` werden nicht gebildet; nur `profile_set` bleibt; `PROFILE_INCOMPLETE` (§6). `share_H2` wird mitunterdrückt, da es bei S = {2} trivial 1 wäre (FESTLEGUNG, C4).
+- **Vergleich zweier Profile** mit `profile_set` S₁, S₂: Anteile werden auf der gemeinsamen Menge **S∩ = S₁ ∩ S₂** aus den `a_n` **neu berechnet**; gespeicherte Anteile verschiedener Mengen werden nie direkt verglichen. Bei S₁ ≠ S₂ zusätzlich `HARMONIC_SET_MISMATCH`. Ist S∩ = {2}, entfallen die Größen wie bei `PROFILE_INCOMPLETE`.
+- **THD-Vergleich:** ebenfalls auf S∩ neu berechnet (`100·sqrt(Σ_{n∈S∩} a_n²)`).
+- `HARMONIC_BELOW_NOISE` ändert das Profil nicht.
+
+## 6. Qualitätsregeln
+
+**Grundsatz:** Ein Ersatzwert wird nie ausgegeben. Wirkungsarten:
+
+| Wirkung | Bedeutung |
+|---|---|
+| **Wertunterdrückung** | Ein bestimmter Wert wird nicht gebildet bzw. nicht ausgegeben; andere Werte desselben Punkts bzw. derselben Messung bleiben erhalten. |
+| **Vergleichseingrenzung** | Ein Vergleich wird nur über die gemeinsame Basis geführt und dort neu berechnet; Einzelwerte werden nicht verändert. |
+| **Hinweis** | Wird am Punkt, an der Messung oder am Vergleich angezeigt. Keine Ausschlusswirkung auf Datenbestand und zulässige Vergleiche, keine Wertänderung. |
+
+| Code | Bedingung | Ebene | Wirkung | Status |
+|---|---|---|---|---|
+| `NO_HARMONICS` | Zeilenlänge 4 (§5.2) | Punkt | Wertunterdrückung: keine THD, kein Profil | BESTÄTIGT |
+| `PROFILE_INCOMPLETE` | S = {2} bzw. S∩ = {2} im Vergleich | Punkt / Vergleich | Wertunterdrückung `share_H2`, `share_H3`, `even`, `odd`, `H2_H3_db` (§5.3) | FESTLEGUNG |
+| `NOISE_LIMITED` | `noise_dbfs ≥ fund_dbfs − 20 dB` | Punkt | Hinweis; zusätzlich Berichtsdarstellung nach §6.1 | Beobachtung „Noise über Fundamental“ BESTÄTIGT; Wirkung FESTLEGUNG (P6); **Schwelle 20 dB OFFEN** (Arbeitsannahme) |
+| `HARMONIC_BELOW_NOISE` | `Hn_dbfs ≤ noise_dbfs` | Harmonische | Hinweis | Aussagekraft **OFFEN** (Bedeutung von Noise) |
+| `REW_THD_INCONSISTENT` | \|THD_eigen − T\| > 2·B(T); nur ohne `NO_HARMONICS` | Punkt | Hinweis; eigene THD bleibt maßgeblich; zwischen B(T) und 2·B(T) nur Diagnoseeintrag | B ABGELEITET; **Faktor 2 OFFEN** |
+| `REW_THD_DBFS_INCONSISTENT` | \|10·log10(Σ_{n∈S} 10^(Hn_dbfs/10)) − rew_thd_dbfs_raw\| > 1 dB; nur ohne `NO_HARMONICS` | Punkt | Hinweis (Diagnose) | Trennung der 9 Messungen BESTÄTIGT (≤ 0,182 dB vs. ≥ 58,466 dB); **Schwelle 1 dB = FESTLEGUNG** (Reserve, nicht hergeleitet); Ursache der Restabweichung bis 0,182 dB **OFFEN** |
+| `NO_CALIBRATION` | `mic_cal_path` fehlt oder ist „No cal file“, **oder** `spl_offset_db` fehlt bzw. ist nicht endlich | Messung | Wertunterdrückung: keine SPL-Ausgabe | FESTLEGUNG |
+| `CALIBRATION_UNCONFIRMED` | kein `NO_CALIBRATION`, aber `UserInput.spl_calibration_confirmed = false` | Messung | Wertunterdrückung: keine SPL-Ausgabe; Hinweis | FESTLEGUNG; Gültigkeit der Kalibrierung bleibt **OFFEN** |
+| `PPO_UNVERIFIED` | Abfrage mit ppo ≠ 3 | Messung | Hinweis „Toleranzen und Raster ungeprüft“ | FESTLEGUNG |
+| `GRID_MISMATCH` | unterschiedliches Frequenzraster | Vergleich | Vergleichseingrenzung auf gemeinsame Frequenzen | Raster-Unterschiede BESTÄTIGT |
+| `HARMONIC_SET_MISMATCH` | verschiedene Harmonischenmengen bei gleicher Frequenz | Vergleich | Vergleichseingrenzung: THD und Profil auf S∩ neu berechnet (§5.3) | BESTÄTIGT |
+| `VERSION_MIX` | Messungen aus verschiedenen REW-Versionen | Vergleich | Hinweis | FESTLEGUNG |
+| `DUPLICATE_TITLE` | gleiche Titel | Messung | Hinweis; UUID entscheidet | BESTÄTIGT |
+
+`NO_CALIBRATION` und `CALIBRATION_UNCONFIRMED` betreffen **nur** die SPL-Ausgabe; relative Größen (THD, Hn %, Noise %, Profil) bleiben unberührt. Ob die Mikrofonkalibrierung diese relativen Größen in REW beeinflusst, ist OFFEN (§9).
+
+### 6.1 Berichtsdarstellung NOISE_LIMITED (FESTLEGUNG)
+
+Ohne Änderung an P6 (keine Ausschlusswirkung, keine Wertänderung):
+
+| Ebene | Angabe im Berichtskopf |
+|---|---|
+| je Kurve | `n_noise_limited` = Anzahl Punkte der Kurve mit `NOISE_LIMITED`; `share_noise_limited` = n_noise_limited / Anzahl aller Punkte der Kurve (einschließlich `NO_HARMONICS`-Punkten), in % mit einer Nachkommastelle |
+| je Vergleich | `n_noise_limited` = Anzahl der gemeinsamen Frequenzen (nach `GRID_MISMATCH`), an denen **mindestens eine** der verglichenen Kurven `NOISE_LIMITED` trägt; `share_noise_limited` = n_noise_limited / Anzahl gemeinsamer Frequenzen, in % mit einer Nachkommastelle |
+
+`report` (§7) gibt außerdem jeden Hinweis zusammen mit dem betroffenen Wert aus.
+
+## 7. Architektur
+
+`api_adapter` (nur GET, Timeout; erzeugt je Antwort ein `RawResponse` mit Bytes, Zeitpunkt, SHA-256) → `parser` (§4) → `model` (unveränderliche Objekte, §3) → `quality` (§6, vor jeder Analyse; setzt `quality_flags`) → `analysis` (reine Funktionen §5, u. a. `rew_percent_quantum(x)`, `tolerance_bound(x)` = B(x), `harmonic_profile(a, S)`, Neuberechnung auf S∩; berücksichtigt nur Wertunterdrückung und Vergleichseingrenzung, nie Hinweise) → `report` (jede Zahl mit Qualitätsstatus, Hinweisen, `thd_harmonic_count`, `profile_set`, Provenienz; Kopfangaben nach §6.1).
+
+Eigenständiges Projekt ohne gemeinsamen Code, Abhängigkeiten oder Struktur mit Spatial-Analyzer.
+
+## 8. Tests
+
+**Aussagegrenze (§1):** Die Sollwerte stammen von REW selbst. Die Tests belegen die korrekte Interpretation und Reproduktion der REW-Daten, nicht die absolute physikalische Messgenauigkeit.
+
+### 8.1 Fixtures
+
+- Inhalt: `raw_bytes` jeder `RawResponse` der 9 Messungen (`/version`, `/measurements`, Summary, Distortion dBFS und Prozent, ppo = 3) mit `fetched_at_utc` und `raw_sha256`.
+- **Stand: noch nicht angelegt.** Alle Zahlen in §5 und §8 stammen aus Auswertungen im Speicher; Rohbytes wurden nicht gesichert. Anlegen erfordert neue GET-Abrufe und eine gesonderte Freigabe (§10).
+- Für veröffentlichte Fixtures werden die Pfadfelder (`containingFilePath`, `micCalPath`, `soundcardCalPath`) getrennt anonymisiert; `raw_sha256` bleibt der Hash der unveränderten Rohbytes. Distortion-Antworten enthalten keine Pfadfelder (BESTÄTIGT), bleiben unverändert und ihr Hash ist auch aus veröffentlichten Fixtures prüfbar; Summary-Hashes sind nur mit den nicht veröffentlichten Rohbytes prüfbar.
+
+### 8.2 Toleranz- und Regressionstests
+
+Alle Regressionswerte sind **vorläufig**: BESTÄTIGT aus der Auswertung im Speicher, Reproduktion aus Fixtures OFFEN (§9 Nr. 10). Beim Anlegen der Fixtures müssen sie unverändert reproduziert werden; bei Abweichung wird die Ursache geklärt, bevor ein Wert geändert wird.
+
+| Test | Erwartung |
+|---|---|
+| THD: jede Zeile ohne `NO_HARMONICS` (251 *) | \|THD_eigen − T\| ≤ B(T) |
+| Hn: jeder Hn-Wert (1715 *) | \|Hn_eigen − Hn_REW\| ≤ B(Hn_REW) |
+| Noise: jeder Noise-Wert (260 *) | \|Noise_eigen − Noise_REW\| ≤ B(Noise_REW) |
+| Regression THD, alle Fixtures | max Diff./B = **0,958091** ± 1·10⁻⁶ (FESTLEGUNG P1; vorläufig) |
+| Regression THD je Fixture | Werte §8.3, je ± 1·10⁻⁶ (vorläufig) |
+| Regression Hn, alle Fixtures | **0,994840** ± 1·10⁻⁶ (vorläufig) |
+| Regression Noise, alle Fixtures | **0,992611** ± 1·10⁻⁶ (vorläufig) |
+| SPL-Formel vs. REW `Fundamental (dB)`, alle Zeilen | \|fund_spl − Fundamental (dB)\| ≤ **0,0015 dB** (FESTLEGUNG C2). Herleitung (ABGELEITET): drei auf je ±0,0005 dB gerundete Größen – `fund_dbfs`, `spl_offset_db`, REW-Ausgabe `Fundamental (dB)`. `spl_offset_db` liegt in allen 9 Messungen mit drei Nachkommastellen vor (126,627 bzw. 125,627; BESTÄTIGT); ob REW intern mit dem ungerundeten Offset rechnet, ist OFFEN. Beobachtet ≤ 0,0007 dB (BESTÄTIGT). Test prüft die Formel unabhängig von der Ausgabeunterdrückung. |
+| `rew_percent_quantum` Intervallgrenzen | 0,0099 → 0,0001 · 0,01 → 0,001 · 0,999 → 0,001 · 1 → 0,01 · 9,99 → 0,01 · 10 → 0,1 |
+| REW-Prozentwerte der Fixtures auf Quantum-Raster | 0 Abweichungen |
+
+\* Anzahlen aus der Auswertung im Speicher; beim Anlegen der Fixtures zu bestätigen.
+
+Verletzung → Test schlägt fehl. Regressionswerte mit 6 Nachkommastellen, Prüfung ± 1·10⁻⁶; plattformbedingte Rechenunterschiede ~10⁻¹² (ABGELEITET).
+
+### 8.3 THD-Regressionswerte je Fixture (vorläufig: BESTÄTIGT im Speicher, ppo = 3; Reproduktion aus Fixtures OFFEN)
+
+| Fixture | Wert | Fixture | Wert |
+|---|---|---|---|
+| L+R Feb 2 | 0,888428 | 6 | 0,939187 |
+| mt re | 0,953735 | ht li | 0,917631 |
+| mt li | 0,917225 | ht re | 0,879119 |
+| bass | 0,761020 | 04.02.23 10:01 | 0,958091 |
+| 5 | 0,892416 | | |
+
+Hn und Noise: nur Werte über alle Fixtures ermittelt; Werte je Fixture OFFEN.
+
+### 8.4 Funktionale Tests
+
+| Bereich | Test | Erwartung |
+|---|---|---|
+| Provenienz | `raw_sha256` jeder `RawResponse` | = SHA-256 über die gespeicherten `raw_bytes` |
+| | `raw_bytes` mit verändertem Leerraum (gleiches JSON, andere Bytes) | anderer `raw_sha256` (Nachweis: Hash über Bytes, nicht über geparstes JSON) |
+| | jede `RawResponse` | `request_path`, `http_status`, `fetched_at_utc`, `byte_length` (= Länge `raw_bytes`), `raw_sha256` vorhanden |
+| Parser | `freq_hz ≤ 0` | `INVALID_VALUE` |
+| | negativer Wert in `THD (%)`, `Noise (%)` oder `Hn (%)` | `INVALID_VALUE` |
+| | negativer Wert in `Fundamental (dB)` | kein Fehler |
+| | gleiche Frequenz, unterschiedliche Schreibweise (`1000` vs. `1000.0`) in beiden Abfragen | kein Fehler |
+| | geparste Frequenzen verschieden (z. B. `1000.0` vs. `1000.0000000000001`) | `UNIT_MISMATCH` |
+| | unterschiedliche Zeilenlänge bei gleicher Frequenz | `UNIT_MISMATCH` |
+| | Spaltenköpfe abweichend von §2.1 | `UNEXPECTED_HEADERS` |
+| | `data` als flaches Array | `INVALID_DATA_LAYOUT` |
+| | unbekannter `type` | `UNSUPPORTED_TYPE` |
+| | HTTP 404 | `MEASUREMENT_NOT_FOUND` |
+| Analyse | Zeile mit Länge 4 | `NO_HARMONICS`; keine THD, kein Profil, keine THD-Prüfung; Noise-Prüfung läuft |
+| | Profil jeder Zeile mit 3 ∈ S | \|Σ share_n − 1\| ≤ 1·10⁻¹² und \|even + odd − 1\| ≤ 1·10⁻¹² (ABGELEITET, Gleitkomma) |
+| | Zeile mit S = {2} | `PROFILE_INCOMPLETE`; `share_H2`, `share_H3`, `even`, `odd`, `H2_H3_db` fehlen; `profile_set` = {2} |
+| | Vergleich S₁ = {2..9} mit S₂ = {2..4} | Anteile und THD auf {2,3,4} neu berechnet; `HARMONIC_SET_MISMATCH` |
+| Qualität | dBFS-THD-Spalte `mt li` | `REW_THD_DBFS_INCONSISTENT` an jeder Zeile ohne `NO_HARMONICS`; eigene THD verwendet |
+| | dBFS-THD-Spalte `mt re`, `L+R Feb 2` | kein `REW_THD_DBFS_INCONSISTENT` |
+| | Punkt mit `NOISE_LIMITED` (z. B. `bass` ab 800 Hz) | Hinweis gesetzt; Punkt und Werte bleiben unverändert im Datenbestand und in zulässigen Vergleichen |
+| | Berichtskopf Kurve / Vergleich | `n_noise_limited` und `share_noise_limited` gemäß §6.1 |
+| | `Hn_dbfs ≤ noise_dbfs` | nur Hinweis `HARMONIC_BELOW_NOISE` |
+| | `micCalPath` = „No cal file“, `spl_offset_db` fehlend oder nicht endlich | `NO_CALIBRATION`, keine SPL-Ausgabe |
+| | Pfad und Offset vorhanden, `spl_calibration_confirmed = false` (alle 9 Fixtures) | `CALIBRATION_UNCONFIRMED`, keine SPL-Ausgabe; relative Größen unverändert |
+| | Pfad und Offset vorhanden, `spl_calibration_confirmed = true` | SPL-Ausgabe gemäß §5-Formel |
+| | Abfrage mit ppo ≠ 3 | `PPO_UNVERIFIED` |
+| | Vergleich 48 kHz vs. 44,1 kHz | `GRID_MISMATCH` bzw. `HARMONIC_SET_MISMATCH` |
+| | fehlendes `signalToNoisedB` | gültig, Feld leer |
+
+## 9. Risiken und offene Punkte
+
+| # | Punkt | Priorität | Status |
+|---|---|---|---|
+| 1 | Ursache des REW-THD-dBFS-Fehlers (7/9 Messungen); Auftreten bei neuen Messungen | HOCH | **OFFEN**; durch eigene THD und `REW_THD_DBFS_INCONSISTENT` abgefangen |
+| 2 | Ursache der Restabweichung bis 0,182 dB in der dBFS-THD konsistenter Messungen | NIEDRIG | **OFFEN** |
+| 3 | REW-Rundungsregel: Rundungsmodus, Verhalten an Dekadengrenzen (z. B. 9,995 → 10,0) | MITTEL | **OFFEN** |
+| 4 | Annahme: REW bildet Prozentwerte aus ungerundeten internen Werten (Voraussetzung für B) | MITTEL | **OFFEN** (konsistent mit allen Daten) |
+| 5 | Gültigkeitsbereich von B: belegt nur THD 0,071–215,7 %, Hn 0,0026–160,1 %, Noise 0,02–510,2 %, REW 5.20.13/5.40 beta 115, Sine Sweep, ppo = 3 | MITTEL | **OFFEN** |
+| 6 | Faktor 2 der Laufzeitgrenze `REW_THD_INCONSISTENT` | NIEDRIG | **OFFEN** |
+| 7 | 20-dB-Schwelle `NOISE_LIMITED` | NIEDRIG (nur Hinweis) | **OFFEN** |
+| 8 | Bedeutung des REW-Noise-Werts; Aussagekraft von `NOISE_LIMITED` und `HARMONIC_BELOW_NOISE` | NIEDRIG (nur Hinweis) | **OFFEN** |
+| 9 | Hn-/Noise-Regressionswerte je Fixture | NIEDRIG | **OFFEN** |
+| 10 | Fixtures nicht angelegt; alle Regressionswerte und Anzahlen in §8.2/§8.3 vorläufig, Reproduktion aus gesicherten Rohbytes erforderlich | MITTEL | **OFFEN** |
+| 11 | Ob `splOffsetdB` einer gültigen SPL-Kalibrierung der damaligen Messkette entspricht | MITTEL | **OFFEN** |
+| 12 | Ob REW intern mit ungerundetem oder mit auf 0,001 dB gerundetem `splOffsetdB` rechnet | NIEDRIG | **OFFEN**; durch Schranke 0,0015 dB abgedeckt |
+| 13 | Existenz und Identität der Kalibrierdatei aus `micCalPath` (Pfad verweist auf einen anderen Benutzerordner) | MITTEL | **OFFEN** |
+| 14 | Ob REW die Mikrofonkalibrierung (Frequenzgangkorrektur) auf Harmonische und Noise anwendet und damit relative Größen beeinflusst | MITTEL | **OFFEN** |
+| 15 | Ob beide Distortion-Abfragen bei laufender Bearbeitung in REW denselben Stand liefern (nicht atomar) | NIEDRIG | **OFFEN** |
+| 16 | Plausibilitätsgrenze für dBFS-Werte | NIEDRIG | **OFFEN** (keine Datengrundlage) |
+| 17 | THD-Zusammensetzung: REW-THD-% konsistent mit `sqrt(Σ_{n∈S} a_n²)` innerhalb B(T) (BESTÄTIGT); „nur Komponenten aus S“ ABGELEITET; Zusammensetzung der REW-THD in dBFS wegen Nr. 2 **OFFEN** | NIEDRIG | teilweise OFFEN |
+| 18 | Interpolationsverfahren beim Raster (`ppo`) | MITTEL | **OFFEN** |
+| 19 | Abschneideregel der Harmonischen | NIEDRIG | **OFFEN**; tatsächliche Zeilenlänge wird verwendet |
+| 20 | Absolute physikalische Messgenauigkeit (Aussagegrenze §1); unabhängiger Referenznachweis nicht Teil von Stufe 1 | – | **OFFEN** (bewusst außerhalb des Umfangs) |
+| 21 | Beta-API 0.9.8 | MITTEL | Version wird in der `RawResponse` von `/version` gespeichert |
+| 22 | Kompression | – | ausdrücklich zurückgestellt |
+
+## 10. Nächste Schritte
+
+1. ~~Prüfung und Freigabe dieses Entwurfs 1.3.~~ Erledigt (27.11.2026, Freigabe als Planungsgrundlage).
+2. ~~Festlegung des Projektstandorts.~~ Erledigt (siehe `docs/DECISIONS.md`).
+3. Gesonderte Freigabe für das Anlegen der Fixtures (neue GET-Abrufe der 9 Messungen).
+4. Danach Implementierung als eigenes Arbeitspaket.
+
+## 11. Änderungshistorie
+
+| Version | Änderungen |
+|---|---|
+| 1.0 | Erstfassung |
+| 1.1 | B(T) für THD, Quantum-Intervalle, Laufzeitgrenze 2·B |
+| 1.2 | B(x) für THD/Hn/Noise; Regressionswerte; Spaltenköpfe; ppo = 3; `REW_THD_DBFS_INCONSISTENT`; P1, P6 |
+| 1.3 | `RawResponse`-Provenienz; `INVALID_VALUE`; exakter Frequenzvergleich; Harmonischenprofil mit S∩; `PROFILE_INCOMPLETE`; SPL-Unterdrückung; 1-dB-Schwelle als FESTLEGUNG; Berichtsdarstellung `NOISE_LIMITED`; Aussagegrenze der Tests; vorläufige Regressionswerte; Entscheidungen C1–C4 |
+| 1.3 (Freigabe) | Konsolidierte Spezifikation 1.3 (302-Zeilen-Fassung), geprüft und vom Projektleiter freigegeben am 27.11.2026. |

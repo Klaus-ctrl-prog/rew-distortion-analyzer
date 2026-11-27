@@ -1,0 +1,16 @@
+# Reihenfolge ist relevant: bei Konflikten gilt die spaetere Zeile.
+
+# Textdateien einheitlich mit LF im Repository.
+*.md   text eol=lf
+*.py   text eol=lf
+*.toml text eol=lf
+*.json text eol=lf
+
+# Fixtures enthalten unveraenderte REW-Rohantworten. raw_sha256 wird ueber die
+# exakt empfangenen Bytes gebildet (Spezifikation 1.3, §3 RawResponse, §8.1).
+# Git darf hier weder Zeilenenden noch Encoding umschreiben - auch nicht bei
+# systemweitem core.autocrlf=true. Muss NACH den Textregeln stehen.
+tests/fixtures/** -text -diff -merge !eol
+
+# Ausnahme: die Beschreibung des Fixture-Verzeichnisses ist normaler Text.
+tests/fixtures/README.md text eol=lf diff merge
