@@ -10,6 +10,9 @@ Codes, die die Spezifikation nicht nennt, sind als solche gekennzeichnet:
   - INVALID_DATA_LAYOUT: Strukturfehler, die §4 nicht eigens benennt (z. B. fehlende
     Pflichtfelder der Summary, falscher Typ). Festlegung dieser Implementierung.
   - HTTP_UNEXPECTED: HTTP-Status außer 200 und 404. Festlegung dieser Implementierung.
+  - FILE_UNREADABLE, FILE_TOO_LARGE, FILE_NOT_REGULAR, FILE_PATH_REJECTED, UUID_MISMATCH:
+    Festlegungen der Stufe 2a (Architektur ``architektur_stufe_2a.md``). Meldungen sind konstant
+    und enthalten weder Dateipfade noch Rohdaten.
 """
 
 
@@ -63,3 +66,33 @@ class UnexpectedHttpStatusError(RewDistortionError):
     """HTTP-Status außer 200 und 404. Festlegung dieser Implementierung (nicht in §2 genannt)."""
 
     code = "HTTP_UNEXPECTED"
+
+
+class FileUnreadableError(RewDistortionError):
+    """Datei kann nicht gelesen werden (OSError). Festlegung Stufe 2a. Meldung ohne Pfad."""
+
+    code = "FILE_UNREADABLE"
+
+
+class FileTooLargeError(RewDistortionError):
+    """Antwortdatei, Manifest oder Summe überschreitet das Größenlimit. Festlegung Stufe 2a."""
+
+    code = "FILE_TOO_LARGE"
+
+
+class FileNotRegularError(RewDistortionError):
+    """Symlink, Junction, Verzeichnis oder Gerätedatei statt regulärer Datei. Festlegung Stufe 2a."""
+
+    code = "FILE_NOT_REGULAR"
+
+
+class FilePathRejectedError(RewDistortionError):
+    """Manifest-Dateiname verletzt die Pfadregeln. Festlegung Stufe 2a (neuer Code)."""
+
+    code = "FILE_PATH_REJECTED"
+
+
+class UuidMismatchError(RewDistortionError):
+    """UUID von Manifest, Summary, Liste oder Endpunktpfad stimmt nicht überein. Festlegung Stufe 2a."""
+
+    code = "UUID_MISMATCH"
