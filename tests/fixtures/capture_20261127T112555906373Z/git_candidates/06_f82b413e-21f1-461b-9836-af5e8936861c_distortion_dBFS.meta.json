@@ -1,0 +1,7 @@
+{
+  "byte_length": 5441,
+  "fetched_at_utc": "2026-11-27T11:25:56.268+00:00",
+  "http_status": 200,
+  "raw_sha256": "38df457deff8a53bc33b765278096e74bd720463b439ae0e431f47e8e2117161",
+  "request_path": "/measurements/f82b413e-21f1-461b-9836-af5e8936861c/distortion?unit=dBFS&ppo=3"
+}

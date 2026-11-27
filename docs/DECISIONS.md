@@ -21,6 +21,27 @@ Chronologisch. Offene fachliche Punkte stehen in [SPECIFICATION.md §9](SPECIFIC
 |---|---|---|
 | 27.11.2026 | `tests/fixtures/**` per `.gitattributes` als Binärdaten geschützt | systemweit `core.autocrlf=true`; Schutz der Rohbytes für `raw_sha256` (Spezifikation §3, §8.1) |
 
+## Korrektur der Zählwerte (Erfassungslauf capture_20261127T112555906373Z)
+
+| Datum | Thema | Festlegung |
+|---|---|---|
+| 27.11.2026 | Zählwerte | Der Erfassungslauf stoppte bei der Plausibilitätsprüfung: 270 statt 260 Zeilen, 270 statt 260 Noise-Werte. Ursache: Der Sollwert 260 war nicht belegt, er stammte aus einer fehlerhaften Ableitung. Die gesicherten Rohbytes zeigen je Messung 30 Zeilen (in dBFS und Prozent identisch), insgesamt 270, davon 19 ohne Harmonische (`NO_HARMONICS`) und 251 mit Harmonischen. Die Summen 251 und 1715 stimmen. Neue Sollwerte: 270 / 251 / 1715 / 270, übernommen in §2/§8 der Spezifikation und `EXPECTED_COUNTS`. |
+| 27.11.2026 | Nicht geändert | Regressionswerte (§8.2/§8.3), Toleranzen und Noise-Kennzahl 0,992611 (an 270 Werten neu geprüft, unverändert). |
+
+**Offen (nicht geklärt):** Die Messung L+R Feb 2 (UUID `d098ae5a-…`) hat im Erfassungslauf 30 Zeilen ab 20 Hz. Frühere Auswertungen in der Sitzung zeigten für dieselbe UUID 33 Zeilen ab 10 Hz. Ob REW das Raster geändert hat oder die früheren Auswertungen fehlerhaft waren, ist ohne die damaligen Rohdaten nicht festzustellen. Die Regressionswerte, die auf den früheren L+R-Daten beruhen (§8.3: 0,888428), gelten daher als nicht reproduziert.
+
+## Reproduktion der Regressionswerte und Übernahme der Fixtures
+
+| Datum | Thema | Festlegung |
+|---|---|---|
+| 27.11.2026 | Titel für Git | Die Messungstitel (z. B. `L+R Feb 2`, `04.02.23 10:01`) sind ausdrücklich als unkritisch für Git freigegeben. |
+| 27.11.2026 | Regressionswerte | Aus den gesicherten Rohbytes nachgerechnet. Alle Werte stimmen mit §8.3 bis auf sechs Nachkommastellen überein: THD je Fixture (u. a. `L+R Feb 2` 0,888428), Hn global 0,994840, Noise global 0,992611. Neu aufgenommen: Hn und Noise je Fixture (§8.3). Keine Wertänderung. |
+| 27.11.2026 | §9 | Nr. 9 (Hn/Noise je Fixture) geschlossen. Nr. 10 (Zählwerte und Regressionswerte) geschlossen. |
+
+**Offen (Restbeobachtung):** Im Erfassungslauf hat `L+R Feb 2` (UUID `d098ae5a-…`) 30 Zeilen ab 20 Hz. Eine frühere Auswertung in der Sitzung nannte 33 Zeilen ab 10 Hz. Die Regressionswerte sind davon nicht betroffen, weil sie nur Zeilen mit Harmonischen verwenden und sich reproduzieren lassen. Die Ursache des früheren Befunds ist ohne die damaligen Rohdaten nicht festzustellen.
+
+**Übernahme ins Repository:** Die 19 Git-Kandidaten (Bodies und Metadaten) sowie das Manifest des Laufs und die Prüfbescheinigung wurden datenschutzgeprüft und unter `tests/fixtures/capture_20261127T112555906373Z/` abgelegt. Die zehn lokalen Originalantworten bleiben außerhalb des Repositorys.
+
 ## Noch nicht freigegeben
 
 Implementierung, Codeänderungen, Python-Umgebung und Abhängigkeiten, REW-Abfragen,

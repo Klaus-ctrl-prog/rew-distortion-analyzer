@@ -5,7 +5,7 @@
 | Version | **1.3** |
 | Status | **FREIGEGEBEN (27.11.2026) – ausschließlich als Grundlage für die weitere Projektplanung.** Keine Freigabe für Implementierung, REW-Abfragen, Messungen oder Fixture-Erstellung. Offene Punkte (§9) bleiben OFFEN. |
 | Stand | 27.11.2026 |
-| Datengrundlage | REW 5.40 Beta 135, API 0.9.8. 9 reale Sweep-Messungen (1 × REW 5.40 beta 115, 8 × REW 5.20.13), abgefragt mit ppo = 3: 260 Zeilen, davon 251 mit Harmonischen; 1715 Hn-Werte, 260 Noise-Werte. Ausschließlich per GET gelesen und **im Speicher** ausgewertet; gesicherte Rohbytes bzw. Fixtures existieren noch nicht (§8.1, §9). |
+| Datengrundlage | REW 5.40 Beta 135, API 0.9.8. 9 reale Sweep-Messungen (1 × REW 5.40 beta 115, 8 × REW 5.20.13), abgefragt mit ppo = 3: 270 Zeilen, davon 251 mit Harmonischen und 19 ohne Harmonische (`NO_HARMONICS`); 1715 Hn-Werte, 270 Noise-Werte. Zählwerte bestätigt durch den Erfassungslauf `capture_20261127T112555906373Z` (Rohbytes lokal außerhalb des Repositorys, siehe §8.1, DECISIONS.md). |
 | Kennzeichnung | **BESTÄTIGT** an diesen Daten nachgewiesen · **ABGELEITET** aus nachgewiesenen Daten oder Theorie gefolgert · **OFFEN** nicht belegt · **FESTLEGUNG** Projektleiter-Entscheidung bzw. Projektregel, keine Messaussage |
 | Projektgrenze | Vollständig eigenständiges Projekt; keine gemeinsame Architektur, kein gemeinsamer Code, keine gemeinsamen Abhängigkeiten oder Projektstruktur mit Spatial-Analyzer (FESTLEGUNG). |
 
@@ -84,7 +84,7 @@ Alle relativen Größen werden **ausschließlich aus dBFS-Werten** gebildet, nie
 |---|---|---|
 | Amplitudenverhältnis | `a_n = 10^((Hn_dbfs − fund_dbfs)/20)`, n ∈ S | Grundlage aller folgenden Größen |
 | Hn relativ | `Hn_pct = 100·a_n` | 1715 Werte; max \|Diff.\| 0,058378 pp; max Diff./B 0,994840 (BESTÄTIGT) |
-| Noise relativ | `Noise_pct = 100·10^((noise_dbfs − fund_dbfs)/20)` | 260 Werte; max \|Diff.\| 0,055574 pp; max Diff./B 0,992611 (BESTÄTIGT) |
+| Noise relativ | `Noise_pct = 100·10^((noise_dbfs − fund_dbfs)/20)` | 270 Werte; max \|Diff.\| 0,055574 pp; max Diff./B 0,992611 (BESTÄTIGT) |
 | THD (eigen) | `THD_pct = 100·sqrt(Σ_{n∈S} a_n²)`; `THD_dB = 20·log10(THD_pct/100)` | 251 Zeilen; max Diff./B 0,958091; absolut ≤ 0,053 pp (BESTÄTIGT) |
 | REW-THD-Spalte dBFS | **nicht verwenden**; nur `rew_thd_dbfs_raw` zur Diagnose (§6 `REW_THD_DBFS_INCONSISTENT`) | konsistent bei 2/9 (≤ 0,182 dB), fehlerhaft bei 7/9 (≥ 58,466 dB) (BESTÄTIGT); Ursache beider Abweichungen OFFEN |
 | Fundamental SPL | `fund_spl = fund_dbfs + spl_offset_db − 20·log10(√2)` (= 3,0103 dB) | Übereinstimmung mit REW `Fundamental (dB)` −0,0007 … +0,0003 dB (BESTÄTIGT); Deutung als Spitzen-/Effektivwert ABGELEITET. Ausgabe nur ohne `NO_CALIBRATION` und `CALIBRATION_UNCONFIRMED` (§6). |
@@ -188,41 +188,46 @@ Eigenständiges Projekt ohne gemeinsamen Code, Abhängigkeiten oder Struktur mit
 ### 8.1 Fixtures
 
 - Inhalt: `raw_bytes` jeder `RawResponse` der 9 Messungen (`/version`, `/measurements`, Summary, Distortion dBFS und Prozent, ppo = 3) mit `fetched_at_utc` und `raw_sha256`.
-- **Stand: noch nicht angelegt.** Alle Zahlen in §5 und §8 stammen aus Auswertungen im Speicher; Rohbytes wurden nicht gesichert. Anlegen erfordert neue GET-Abrufe und eine gesonderte Freigabe (§10).
+- **Stand: lokal erfasst; 19 Git-Kandidaten nach `tests/fixtures/` übernommen (siehe DECISIONS.md).** Der Erfassungslauf `capture_20261127T112555906373Z` hat 29 von 29 Antworten außerhalb des Repositorys gesichert und verifiziert. Zählwerte und Regressionswerte sind daraus reproduziert (§9 Nr. 10).
 - Für veröffentlichte Fixtures werden die Pfadfelder (`containingFilePath`, `micCalPath`, `soundcardCalPath`) getrennt anonymisiert; `raw_sha256` bleibt der Hash der unveränderten Rohbytes. Distortion-Antworten enthalten keine Pfadfelder (BESTÄTIGT), bleiben unverändert und ihr Hash ist auch aus veröffentlichten Fixtures prüfbar; Summary-Hashes sind nur mit den nicht veröffentlichten Rohbytes prüfbar.
 
 ### 8.2 Toleranz- und Regressionstests
 
-Alle Regressionswerte sind **vorläufig**: BESTÄTIGT aus der Auswertung im Speicher, Reproduktion aus Fixtures OFFEN (§9 Nr. 10). Beim Anlegen der Fixtures müssen sie unverändert reproduziert werden; bei Abweichung wird die Ursache geklärt, bevor ein Wert geändert wird.
+Alle Regressionswerte sind **aus den gesicherten Rohbytes des Erfassungslaufs reproduziert** (Nachrechnung 27.11.2026, siehe §8.3 und DECISIONS.md). Bei künftigen Abweichungen wird die Ursache geklärt, bevor ein Wert geändert wird.
 
 | Test | Erwartung |
 |---|---|
 | THD: jede Zeile ohne `NO_HARMONICS` (251 *) | \|THD_eigen − T\| ≤ B(T) |
 | Hn: jeder Hn-Wert (1715 *) | \|Hn_eigen − Hn_REW\| ≤ B(Hn_REW) |
-| Noise: jeder Noise-Wert (260 *) | \|Noise_eigen − Noise_REW\| ≤ B(Noise_REW) |
-| Regression THD, alle Fixtures | max Diff./B = **0,958091** ± 1·10⁻⁶ (FESTLEGUNG P1; vorläufig) |
-| Regression THD je Fixture | Werte §8.3, je ± 1·10⁻⁶ (vorläufig) |
-| Regression Hn, alle Fixtures | **0,994840** ± 1·10⁻⁶ (vorläufig) |
-| Regression Noise, alle Fixtures | **0,992611** ± 1·10⁻⁶ (vorläufig) |
+| Noise: jeder Noise-Wert (270 *) | \|Noise_eigen − Noise_REW\| ≤ B(Noise_REW) |
+| Regression THD, alle Fixtures | max Diff./B = **0,958091** ± 1·10⁻⁶ (FESTLEGUNG P1; reproduziert) |
+| Regression THD je Fixture | Werte §8.3, je ± 1·10⁻⁶ (reproduziert) |
+| Regression Hn, alle Fixtures | **0,994840** ± 1·10⁻⁶ (reproduziert) |
+| Regression Noise, alle Fixtures | **0,992611** ± 1·10⁻⁶ (reproduziert) |
 | SPL-Formel vs. REW `Fundamental (dB)`, alle Zeilen | \|fund_spl − Fundamental (dB)\| ≤ **0,0015 dB** (FESTLEGUNG C2). Herleitung (ABGELEITET): drei auf je ±0,0005 dB gerundete Größen – `fund_dbfs`, `spl_offset_db`, REW-Ausgabe `Fundamental (dB)`. `spl_offset_db` liegt in allen 9 Messungen mit drei Nachkommastellen vor (126,627 bzw. 125,627; BESTÄTIGT); ob REW intern mit dem ungerundeten Offset rechnet, ist OFFEN. Beobachtet ≤ 0,0007 dB (BESTÄTIGT). Test prüft die Formel unabhängig von der Ausgabeunterdrückung. |
 | `rew_percent_quantum` Intervallgrenzen | 0,0099 → 0,0001 · 0,01 → 0,001 · 0,999 → 0,001 · 1 → 0,01 · 9,99 → 0,01 · 10 → 0,1 |
 | REW-Prozentwerte der Fixtures auf Quantum-Raster | 0 Abweichungen |
 
-\* Anzahlen aus der Auswertung im Speicher; beim Anlegen der Fixtures zu bestätigen.
+\* Anzahlen durch den Erfassungslauf bestätigt (270 / 251 / 1715 / 270; siehe DECISIONS.md).
 
 Verletzung → Test schlägt fehl. Regressionswerte mit 6 Nachkommastellen, Prüfung ± 1·10⁻⁶; plattformbedingte Rechenunterschiede ~10⁻¹² (ABGELEITET).
 
-### 8.3 THD-Regressionswerte je Fixture (vorläufig: BESTÄTIGT im Speicher, ppo = 3; Reproduktion aus Fixtures OFFEN)
+### 8.3 Regressionswerte je Fixture (reproduziert aus den gesicherten Rohbytes, ppo = 3)
 
-| Fixture | Wert | Fixture | Wert |
+| Fixture | THD (Zeilen mit Harmonischen) | Hn (Werte) | Noise (Werte) |
 |---|---|---|---|
-| L+R Feb 2 | 0,888428 | 6 | 0,939187 |
-| mt re | 0,953735 | ht li | 0,917631 |
-| mt li | 0,917225 | ht re | 0,879119 |
-| bass | 0,761020 | 04.02.23 10:01 | 0,958091 |
-| 5 | 0,892416 | | |
+| L+R Feb 2 | 0,888428 (27) | 0,982240 (187) | 0,942330 (30) |
+| mt re | 0,953735 (28) | 0,990815 (191) | 0,776234 (30) |
+| mt li | 0,917225 (28) | 0,965831 (191) | 0,927175 (30) |
+| bass | 0,761020 (28) | 0,994840 (191) | 0,992611 (30) |
+| 5 | 0,892416 (28) | 0,988072 (191) | 0,923973 (30) |
+| 6 | 0,939187 (28) | 0,950377 (191) | 0,906426 (30) |
+| ht li | 0,917631 (28) | 0,977866 (191) | 0,923506 (30) |
+| ht re | 0,879119 (28) | 0,959021 (191) | 0,832241 (30) |
+| 04.02.23 10:01 | 0,958091 (28) | 0,982332 (191) | 0,947104 (30) |
+| **global** | **0,958091** | **0,994840** | **0,992611** |
 
-Hn und Noise: nur Werte über alle Fixtures ermittelt; Werte je Fixture OFFEN.
+Alle Werte sind aus den gesicherten Rohbytes nachgerechnet: THD je Zeile mit Harmonischen, Hn und Noise je Wert, jeweils als max. |Differenz| / B(REW-Wert). Die Hn- und Noise-Werte je Fixture schließen §9 Nr. 9.
 
 ### 8.4 Funktionale Tests
 
@@ -269,8 +274,8 @@ Hn und Noise: nur Werte über alle Fixtures ermittelt; Werte je Fixture OFFEN.
 | 6 | Faktor 2 der Laufzeitgrenze `REW_THD_INCONSISTENT` | NIEDRIG | **OFFEN** |
 | 7 | 20-dB-Schwelle `NOISE_LIMITED` | NIEDRIG (nur Hinweis) | **OFFEN** |
 | 8 | Bedeutung des REW-Noise-Werts; Aussagekraft von `NOISE_LIMITED` und `HARMONIC_BELOW_NOISE` | NIEDRIG (nur Hinweis) | **OFFEN** |
-| 9 | Hn-/Noise-Regressionswerte je Fixture | NIEDRIG | **OFFEN** |
-| 10 | Fixtures nicht angelegt; alle Regressionswerte und Anzahlen in §8.2/§8.3 vorläufig, Reproduktion aus gesicherten Rohbytes erforderlich | MITTEL | **OFFEN** |
+| 9 | Hn-/Noise-Regressionswerte je Fixture | NIEDRIG | **GESCHLOSSEN** (§8.3, reproduziert) |
+| 10 | Zählwerte durch den Erfassungslauf bestätigt (270 / 251 / 1715 / 270). Regressionswerte §8.2/§8.3 aus den gesicherten Rohbytes reproduziert. Offen bleibt nur eine Beobachtung zur Zeilenzahl von `L+R Feb 2` (30 Zeilen ab 20 Hz im Erfassungslauf; eine frühere Auswertung nannte 33 ab 10 Hz). Ohne Einfluss auf Regressionswerte; Ursache ungeklärt (siehe DECISIONS.md). | NIEDRIG | **GESCHLOSSEN** (Restbeobachtung L+R Feb 2 OFFEN) |
 | 11 | Ob `splOffsetdB` einer gültigen SPL-Kalibrierung der damaligen Messkette entspricht | MITTEL | **OFFEN** |
 | 12 | Ob REW intern mit ungerundetem oder mit auf 0,001 dB gerundetem `splOffsetdB` rechnet | NIEDRIG | **OFFEN**; durch Schranke 0,0015 dB abgedeckt |
 | 13 | Existenz und Identität der Kalibrierdatei aus `micCalPath` (Pfad verweist auf einen anderen Benutzerordner) | MITTEL | **OFFEN** |
@@ -300,3 +305,5 @@ Hn und Noise: nur Werte über alle Fixtures ermittelt; Werte je Fixture OFFEN.
 | 1.2 | B(x) für THD/Hn/Noise; Regressionswerte; Spaltenköpfe; ppo = 3; `REW_THD_DBFS_INCONSISTENT`; P1, P6 |
 | 1.3 | `RawResponse`-Provenienz; `INVALID_VALUE`; exakter Frequenzvergleich; Harmonischenprofil mit S∩; `PROFILE_INCOMPLETE`; SPL-Unterdrückung; 1-dB-Schwelle als FESTLEGUNG; Berichtsdarstellung `NOISE_LIMITED`; Aussagegrenze der Tests; vorläufige Regressionswerte; Entscheidungen C1–C4 |
 | 1.3 (Freigabe) | Konsolidierte Spezifikation 1.3 (302-Zeilen-Fassung), geprüft und vom Projektleiter freigegeben am 27.11.2026. |
+| 1.3 (Zählwerte) | Zählwerte korrigiert: 260 → 270 Zeilen bzw. Noise-Werte; 19 Zeilen ohne Harmonische (`NO_HARMONICS`); 251 Zeilen mit Harmonischen und 1715 Hn-Werte unverändert. Belegt durch die gesicherten Rohbytes des Erfassungslaufs. Noise-Kennzahl 0,992611 an 270 Werten neu geprüft (unverändert). Regressionswerte nicht geändert. Details in DECISIONS.md. |
+| 1.3 (Regressionswerte) | Regressionswerte aus den gesicherten Rohbytes nachgerechnet: THD je Fixture; Hn und Noise je Fixture neu in §8.3. Alle Werte reproduziert, keine Wertänderung. §9 Nr. 9 und Nr. 10 geschlossen, Restbeobachtung zu `L+R Feb 2` bleibt OFFEN. |

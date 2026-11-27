@@ -1,19 +1,23 @@
 # Fixtures
 
-**Stand: noch keine Fixtures angelegt.** Das Anlegen erfordert neue GET-Abrufe der
-REW-API und eine gesonderte Freigabe (Spezifikation 1.3, §8.1 und §10).
+**Stand:** Die 19 Git-Kandidaten des Erfassungslaufs `capture_20261127T112555906373Z`
+liegen unter `capture_20261127T112555906373Z/`. Sie wurden offline auf Basis der gesicherten
+Rohbytes übernommen (keine erneute REW-Abfrage). Das Manifest des Laufs und die
+Prüfbescheinigung `offline_recheck.json` liegen daneben.
 
-## Regeln für künftige Fixtures (Spezifikation §3, §8.1)
+## Aufteilung (Spezifikation 1.3, §8.1; Entscheidung D1/D2)
 
-- Je Antwort ein `RawResponse`: `request_path` (inkl. Query), `http_status`,
-  `fetched_at_utc`, `byte_length`, `raw_bytes`, `raw_sha256`.
+- **Git (19):** `/version` sowie 9 × Distortion dBFS und 9 × Distortion percent (ppo = 3).
+  Die Dateien liegen unter `git_candidates/` als `.body` (unveränderte Bytes) mit `.meta.json`.
+- **Nur lokal (10):** `/measurements` und 9 × `/measurements/{uuid}`. Sie enthalten
+  lokale Pfadangaben und werden nicht ins Repository übernommen. Eine Anonymisierung der
+  Originale ist unzulässig.
+
+## Regeln
+
 - `raw_bytes` sind die **unverändert empfangenen** Antwortbytes; `raw_sha256` ist der
   SHA-256 darüber. Nie neu serialisieren oder umformatieren.
-- Umfang: `/version`, `/measurements`, je Messung Summary sowie Distortion mit
-  `unit=dBFS&ppo=3` und `unit=percent&ppo=3`.
 - Git behandelt alle Dateien in diesem Verzeichnis als Binärdaten (`.gitattributes`),
   ausgenommen diese README.
-- Für eine Veröffentlichung werden die Pfadfelder (`containingFilePath`, `micCalPath`,
-  `soundcardCalPath`) getrennt anonymisiert; `raw_sha256` bleibt der Hash der Rohbytes.
-- Die vorläufigen Regressionswerte (§8.2, §8.3) müssen aus den Fixtures unverändert
-  reproduziert werden; bei Abweichung erst die Ursache klären.
+- Abweichungen von den Regressionswerten (§8.2, §8.3) werden zuerst auf ihre Ursache
+  geprüft, bevor ein Wert geändert wird.
