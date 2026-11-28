@@ -96,3 +96,62 @@ def apply_set_flags(curves: tuple[DistortionCurve, ...]) -> tuple[DistortionCurv
         else:
             out.append(c)
     return tuple(out)
+
+
+_FORBIDDEN_OUT_PARTS = frozenset({"fixtures"})
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Kommandozeile (Festlegung Stufe 3a): Referenz gegen weitere Messungsverzeichnisse vergleichen.
+
+    Nur Dateiquelle, kein Netzwerkzugriff. Ausgabe als ``vergleich.json`` und ``vergleich.md``.
+    Ausgabeverzeichnisse unterhalb von ``fixtures`` werden abgelehnt.
+    """
+    import argparse
+    import json
+    import os
+    import sys
+
+    from .exceptions import RewDistortionError
+    from .multi import analyze_for_comparison, build_report, to_markdown
+    from .sources.file_loader import load_file_curve
+
+    parser = argparse.ArgumentParser(
+        prog="python -m rew_distortion.compare",
+        description="Vergleicht Messungsverzeichnisse mit einer Referenz (Dateiquelle).",
+    )
+    parser.add_argument("--reference", required=True, help="Messungsverzeichnis der Referenz")
+    parser.add_argument("--out", required=True, help="Ausgabeverzeichnis (nicht unter fixtures)")
+    parser.add_argument("dirs", nargs="+", help="weitere Messungsverzeichnisse")
+    args = parser.parse_args(argv)
+
+    parts = set(os.path.normcase(os.path.realpath(args.out)).split(os.sep))
+    if parts & _FORBIDDEN_OUT_PARTS:
+        print("Fehler: Ausgabe unter fixtures ist nicht zulässig", file=sys.stderr)
+        return 2
+
+    try:
+        curves = apply_set_flags(
+            tuple(analyze_for_comparison(load_file_curve(d)) for d in [args.reference, *args.dirs])
+        )
+    except RewDistortionError as exc:
+        print(f"Fehler: {exc.code}", file=sys.stderr)
+        return 1
+
+    report = build_report(curves[0], curves[1:])
+    try:
+        os.makedirs(args.out, exist_ok=True)
+        with open(os.path.join(args.out, "vergleich.json"), "w", encoding="utf-8") as fh:
+            json.dump(report, fh, ensure_ascii=False, indent=2, sort_keys=True)
+            fh.write("\n")
+        with open(os.path.join(args.out, "vergleich.md"), "w", encoding="utf-8") as fh:
+            fh.write(to_markdown(report))
+    except OSError:  # Meldung ohne Pfad
+        print("Fehler: Ausgabe nicht schreibbar", file=sys.stderr)
+        return 1
+    print("geschrieben: vergleich.json, vergleich.md")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

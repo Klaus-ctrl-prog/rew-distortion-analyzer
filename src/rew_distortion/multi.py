@@ -1,0 +1,72 @@
+"""Mehrkurven-Bericht als Referenzvergleich (Festlegung Stufe 3a, docs/DECISIONS.md).
+
+N Kurven werden gegen eine Referenz verglichen: N−1 Paarvergleiche mit der bestehenden
+``compare_curves``. Titel erscheinen nicht im Bericht, nur UUIDs (Titel sind nur Anzeige, §3).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+
+from .analysis import analyze_curve
+from .band_stats import band_statistics
+from .compare import compare_curves
+from .models import DistortionCurve, UserInput
+from .report import comparison_report
+
+HINWEIS = (
+    "Differenzen zwischen Messungen sind keine physikalische Aussage über die Messkette. "
+    "Die Auswertung belegt nur die Reproduktion der REW-Daten (Spezifikation §1)."
+)
+
+# Arbeitsannahme für NOISE_LIMITED, wie in den Analysetests (Spezifikation §6, §9 Nr. 7 OFFEN).
+NOISE_THRESHOLD_DB = 20.0
+
+
+def analyze_for_comparison(curve: DistortionCurve) -> DistortionCurve:
+    """Analysiert eine Kurve aus der Dateiquelle (THD, Profil, Flags). Ohne diesen Schritt gäbe es kein ΔTHD."""
+    return analyze_curve(curve.ref, curve.source, curve.points, UserInput(), NOISE_THRESHOLD_DB)
+
+
+def build_report(reference: DistortionCurve, others: Sequence[DistortionCurve]) -> dict:
+    """Bericht über alle Referenzvergleiche in fester Reihenfolge."""
+    comparisons = [compare_curves(reference, other) for other in others]
+    return {
+        "reference_uuid": reference.ref.uuid,
+        "hinweis": HINWEIS,
+        "comparisons": [{**comparison_report(c), "bands": band_statistics(c)} for c in comparisons],
+    }
+
+
+def _num(value: float | None) -> str:
+    return "–" if value is None else f"{value:.4g}"
+
+
+def to_markdown(report: dict) -> str:
+    lines = [
+        "# Vergleichsbericht",
+        "",
+        report["hinweis"],
+        "",
+        f"Referenz: `{report['reference_uuid']}`",
+        "",
+    ]
+    for comp in report["comparisons"]:
+        lines += [
+            f"## Vergleich mit `{comp['second_uuid']}`",
+            "",
+            f"- gemeinsame Frequenzen: {comp['n_common_freqs']}",
+            f"- Flags: {', '.join(comp['flags']) or 'keine'}",
+            "",
+            "| Band | n (THD) | ΔTHD Median (pp) | ΔTHD Max (pp) | Frequenz Max (Hz) | n (Hn) | ΔHn Median (dB) | ΔHn Max (dB) | Frequenz Max (Hz) |",
+            "|---|---|---|---|---|---|---|---|---|",
+        ]
+        for band in comp["bands"]:
+            t, h = band["delta_thd_pp"], band["delta_hn_db"]
+            lines.append(
+                f"| {band['band']} | {t['n']} | {_num(t['median_abs'])} | {_num(t['max_abs'])} | "
+                f"{_num(t['freq_at_max_hz'])} | {h['n']} | {_num(h['median_abs'])} | {_num(h['max_abs'])} | "
+                f"{_num(h['freq_at_max_hz'])} |"
+            )
+        lines.append("")
+    return "\n".join(lines)
