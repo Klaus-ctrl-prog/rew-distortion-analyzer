@@ -339,4 +339,16 @@ Alle Werte sind aus den gesicherten Rohbytes nachgerechnet: THD je Zeile mit Har
 
 **Abnahme:** Übereinstimmung mit `compare_curves` je Paar; Selbstvergleich ergibt Differenz 0; `GRID_MISMATCH` und `HARMONIC_SET_MISMATCH` wie in §6 (BESTÄTIGT durch `test_report_flags_grid_mismatch` und `test_report_flags_harmonic_set_mismatch`); Ausgabe deterministisch bis auf `fetched_at_utc` (BESTÄTIGT durch `test_cli_writes_deterministic_outputs_without_paths`); Testpfad ohne `POST`, `PUT` oder `DELETE` (BESTÄTIGT durch `test_stage_3a_source_has_no_write_methods_or_http` und `test_cli_makes_no_http_request`) und ohne Schreibzugriff auf `tests/fixtures/` (BESTÄTIGT durch `test_cli_refuses_output_under_fixtures`).
 
-**Festlegungen:** Bänder, Ausgabeformat, Mehrkurven-Logik und Kommandozeile sind in `docs/DECISIONS.md` (Stufe 3a) festgelegt. **Offen:** Modus über UUIDs (GET-Adapter), in der Bedienung als später festgelegt.
+**Festlegungen:** Bänder, Ausgabeformat, Mehrkurven-Logik und Kommandozeile sind in `docs/DECISIONS.md` (Stufe 3a) festgelegt. **Offen:** Modus über UUIDs (GET-Adapter), siehe 12.1.
+
+### 12.1 Stufe 3b: UUID-Modus der Kommandozeile (ENTWURF, nicht freigegeben)
+
+Dieser Abschnitt ist ein Vorschlag des Projektleiters zur Freigabe und keine Festlegung. Er gehört zu Version 1.5.
+
+- **Eingabe:** `--reference-uuid UUID` für die Referenz, `--uuid UUID` (mehrfach) für weitere Messungen, `--out DIR` wie in 3a. Optional `--port` (Standard 4735, §7 Stufe 2b).
+- **Kein Mischen:** Dateiquelle (Verzeichnisse) und UUID-Modus schließen sich aus. Mischen ergibt einen Fehler mit Code, ohne Pfade.
+- **Abruf:** Je UUID `fetch_measurement` aus `sources/rew_api.py`. Ausschließlich `GET` auf `127.0.0.1`, Fehlerverhalten wie §7 Stufe 2b.
+- **Fehler:** Scheitert ein Abruf, bricht der gesamte Lauf mit Fehlercode ab und schreibt keine Ausgabe. Meldungen enthalten keine URL und keinen Pfad.
+- **Ausgabe:** Wie 3a (JSON und Markdown, keine Titel oder Pfade). `fetched_at_utc` je Abruf bleibt als Provenienz erhalten.
+- **Tests:** Nur mit Mock-Opener. Kein Live-Zugriff auf REW. Ein Live-Test braucht eine gesonderte Freigabe des Projektleiters.
+- **Offen:** Ob die Referenz-UUID im Ausgabeverzeichnis als Anzeige erscheint, und ob Abrufe bei Teilfehlern wiederholt werden sollen. Beides ist nicht entschieden.
