@@ -322,8 +322,9 @@ Alle Werte sind aus den gesicherten Rohbytes nachgerechnet: THD je Zeile mit Har
 | 1.3 (Stufe 2a, Entwurf) | §3 `source_kind`, `http_status` und Zeitstempel für Datei-Quellen; §7 Stufe-2a-Festlegungen; §8.4 Testfälle für Datei-Quelle; §9 Nr. 23–24. Festlegungen in `docs/DECISIONS.md`. |
 | 1.4 (28.11.2026) | Freigegeben. Ergänzt um Stufe 2b (§7, Fehlercodes `API_UNAVAILABLE`, `API_REDIRECT_REJECTED`) und §9 Nr. 24 (Stufe 2b umgesetzt). Festlegungen in `docs/DECISIONS.md`. |
 | 1.5 (Entwurf) | §12 Stufe 3a als Entwurf ergänzt. Nicht freigegeben. |
+| 1.5 (Stufe 3a umgesetzt) | §12 als umgesetzt markiert: Bänder, Ausgabeformat und Kommandozeile gemäß `docs/DECISIONS.md`. Umsetzung in `band_stats.py`, `multi.py`, `compare.py`; Tests in `tests/test_compare_multi.py`. Die Version 1.5 ist noch nicht als Freigabe festgesetzt. |
 
-## 12. Stufe 3a: Mehrmessungs-Vergleich (ENTWURF, nicht freigegeben)
+## 12. Stufe 3a: Mehrmessungs-Vergleich (umgesetzt; Festlegungen in `docs/DECISIONS.md`)
 
 **Ziel:** Reproduzierbare Vergleichsberichte für mehrere Messungen aus den vorhandenen Quellen (Dateiloader, GET-Adapter), ohne neue REW-Abfragen.
 
