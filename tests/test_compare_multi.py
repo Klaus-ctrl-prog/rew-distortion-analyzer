@@ -145,3 +145,52 @@ def test_cli_reports_code_without_path(tmp_path, capsys):
     err = capsys.readouterr().err
     assert "FILE_UNREADABLE" in err
     assert str(tmp_path) not in err
+
+
+# --- Abnahme §12: Mismatch-Flags im Mehrkurven-Bericht und Ausschluss von HTTP-Schreibzugriffen ---
+
+def test_report_flags_grid_mismatch(curves):
+    from dataclasses import replace
+    a, b, _ = curves
+    coarser = replace(b, points=b.points[:2])  # anderes Frequenzraster
+    flags = build_report(a, [coarser])["comparisons"][0]["flags"]
+    assert "GRID_MISMATCH" in flags
+
+
+def test_report_flags_harmonic_set_mismatch(curves):
+    from dataclasses import replace
+    a, b, _ = curves
+    changed = []
+    for p in b.points:
+        if p.freq_hz == 200.0:
+            k = max(p.harmonics_dbfs)  # höchste Harmonische fehlt bei 200 Hz (Menge bleibt {2..k}), in dBFS und Prozent
+            hs = {n: v for n, v in p.harmonics_dbfs.items() if n != k}
+            hp = {n: v for n, v in p.rew_harmonics_pct.items() if n != k}
+            p = replace(p, harmonics_dbfs=hs, rew_harmonics_pct=hp)
+        changed.append(p)
+    other = replace(b, points=tuple(changed))
+    flags = build_report(a, [other])["comparisons"][0]["flags"]
+    assert "HARMONIC_SET_MISMATCH" in flags
+
+
+def test_cli_makes_no_http_request(tmp_path, monkeypatch):
+    import http.client
+    import socket
+
+    def _forbidden(*_args, **_kwargs):
+        raise AssertionError("Netzwerkzugriff im Dateipfad")
+
+    monkeypatch.setattr(http.client.HTTPConnection, "request", _forbidden)
+    monkeypatch.setattr(socket.socket, "connect", _forbidden)
+    ref = _dir(tmp_path / "ref", UA, ROWS_A)
+    other = _dir(tmp_path / "oth", UB, ROWS_B)
+    assert main(["--reference", ref, "--out", str(tmp_path / "o"), other]) == 0
+
+
+@pytest.mark.parametrize("module", ["band_stats", "multi", "compare"])
+def test_stage_3a_source_has_no_write_methods_or_http(module):
+    import pathlib
+    import rew_distortion
+    src = (pathlib.Path(rew_distortion.__file__).parent / f"{module}.py").read_text(encoding="utf-8")
+    for forbidden in ('"POST"', '"PUT"', '"DELETE"', "http.client", "urllib", "requests"):
+        assert forbidden not in src, f"{module}.py enthält {forbidden}"
