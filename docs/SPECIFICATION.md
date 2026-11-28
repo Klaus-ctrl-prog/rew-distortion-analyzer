@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Version | **1.4** |
-| Status | **FREIGEGEBEN (28.11.2026).** Stufe 1 (Analyse), Stufe 2a (lokaler Datei-Loader) und Stufe 2b (Live-GET-Adapter) sind umgesetzt. Ein Live-Test gegen REW wurde nur mit GET auf 127.0.0.1 durchgeführt. Offene Punkte (§9) bleiben OFFEN. |
+| Status | **FREIGEGEBEN (28.11.2026).** Stufe 1 (Analyse), Stufe 2a (lokaler Datei-Loader) und Stufe 2b (Live-GET-Adapter) sind umgesetzt; Stufe 3a ist in §12 als umgesetzt markiert, aber noch nicht Teil der freigegebenen Version 1.4. Ein Live-Test gegen REW wurde nur mit GET auf 127.0.0.1 durchgeführt. Offene Punkte (§9) bleiben OFFEN. |
 | Stand | 28.11.2026 |
 | Datengrundlage | REW 5.40 Beta 135, API 0.9.8. 9 reale Sweep-Messungen (1 × REW 5.40 beta 115, 8 × REW 5.20.13), abgefragt mit ppo = 3: 270 Zeilen, davon 251 mit Harmonischen und 19 ohne Harmonische (`NO_HARMONICS`); 1715 Hn-Werte, 270 Noise-Werte. Zählwerte bestätigt durch den Erfassungslauf `capture_20261127T112555906373Z` (Rohbytes lokal außerhalb des Repositorys, siehe §8.1, DECISIONS.md). |
 | Kennzeichnung | **BESTÄTIGT** an diesen Daten nachgewiesen · **ABGELEITET** aus nachgewiesenen Daten oder Theorie gefolgert · **OFFEN** nicht belegt · **FESTLEGUNG** Projektleiter-Entscheidung bzw. Projektregel, keine Messaussage |
@@ -305,8 +305,8 @@ Alle Werte sind aus den gesicherten Rohbytes nachgerechnet: THD je Zeile mit Har
 
 1. ~~Prüfung und Freigabe dieses Entwurfs 1.3.~~ Erledigt (27.11.2026, Freigabe als Planungsgrundlage).
 2. ~~Festlegung des Projektstandorts.~~ Erledigt (siehe `docs/DECISIONS.md`).
-3. Gesonderte Freigabe für das Anlegen der Fixtures (neue GET-Abrufe der 9 Messungen).
-4. Danach Implementierung als eigenes Arbeitspaket.
+3. ~~Gesonderte Freigabe für das Anlegen der Fixtures (neue GET-Abrufe der 9 Messungen).~~ Erledigt (Erfassungslauf, offline übernommen; siehe `tests/fixtures/README.md`).
+4. ~~Implementierung als eigenes Arbeitspaket.~~ Erledigt für Stufen 1, 2a, 2b und 3a (§12).
 
 ## 11. Änderungshistorie
 
@@ -328,7 +328,7 @@ Alle Werte sind aus den gesicherten Rohbytes nachgerechnet: THD je Zeile mit Har
 
 **Ziel:** Reproduzierbare Vergleichsberichte für mehrere Messungen aus den vorhandenen Quellen (Dateiloader, GET-Adapter), ohne neue REW-Abfragen.
 
-**Umfang (Entwurf):**
+**Umfang:**
 - Vergleich gegen eine Referenzkurve für N Messungen, je Paar mit `compare_curves` konsistent.
 - Differenzen von THD und Hn in dB je gemeinsamer Frequenz, nur aus dBFS-Werten (§5). ΔTHD auf S∩ neu berechnet.
 - Bandstatistik (Median, Maximum, Frequenz des Maximums) für Bänder 20–100, 100–500 und 500–2000 Hz. Bänder sind FESTLEGUNG (freigegeben 28.11.2026, siehe `docs/DECISIONS.md`).
@@ -337,6 +337,6 @@ Alle Werte sind aus den gesicherten Rohbytes nachgerechnet: THD je Zeile mit Har
 
 **Abgrenzung:** keine Kompression, Stepped-Daten, RTA oder IMD (§1); keine Bewertung „gut/schlecht“ und keine Grenzwerte (§1, §9 Nr. 20); keine Schreibzugriffe auf REW; keine SPL-Kennzahlen bei `NO_CALIBRATION` oder `CALIBRATION_UNCONFIRMED`; keine Grafik.
 
-**Abnahme (Entwurf):** Übereinstimmung mit `compare_curves` je Paar; Selbstvergleich ergibt Differenz 0; `GRID_MISMATCH` und `HARMONIC_SET_MISMATCH` wie in §6; Ausgabe deterministisch bis auf `fetched_at_utc`; Testpfad ohne `POST`, `PUT` oder `DELETE` und ohne Schreibzugriff auf `tests/fixtures/`.
+**Abnahme:** Übereinstimmung mit `compare_curves` je Paar; Selbstvergleich ergibt Differenz 0; `GRID_MISMATCH` und `HARMONIC_SET_MISMATCH` wie in §6; Ausgabe deterministisch bis auf `fetched_at_utc`; Testpfad ohne `POST`, `PUT` oder `DELETE` und ohne Schreibzugriff auf `tests/fixtures/`.
 
-**Offen:** Bedienung (Kommandozeile). Umfang der Mehrkurven-Logik in `compare.py` und `report.py` ist noch nicht im Detail geprüft. Bänder und Ausgabeformat sind freigegeben.
+**Festlegungen:** Bänder, Ausgabeformat, Mehrkurven-Logik und Kommandozeile sind in `docs/DECISIONS.md` (Stufe 3a) festgelegt. **Offen:** Modus über UUIDs (GET-Adapter), in der Bedienung als später festgelegt.

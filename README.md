@@ -3,9 +3,10 @@
 Eigenständiges Werkzeug zur Auswertung von Verzerrungsdaten (THD, Harmonische H2–H9,
 Noise, Harmonischenprofil) aus der REST-API von Room EQ Wizard (REW).
 
-> **Status:** Stufe 1 (Analyse), Stufe 2a (lokaler Datei-Loader) und Stufe 2b (Live-GET-Adapter)
-> sind umgesetzt. Grundlage ist die [Spezifikation 1.4](docs/SPECIFICATION.md), freigegeben am 28.11.2026.
-> Stufe 3 ist noch nicht spezifiziert.
+> **Status:** Stufe 1 (Analyse), Stufe 2a (lokaler Datei-Loader), Stufe 2b (Live-GET-Adapter)
+> und Stufe 3a (Mehrmessungs-Vergleich) sind umgesetzt. Grundlage ist die
+> [Spezifikation 1.4](docs/SPECIFICATION.md), freigegeben am 28.11.2026; Stufe 3a steht in §12
+> und ist in Version 1.5 noch nicht freigegeben. Weitere Teile von Stufe 3 sind nicht spezifiziert.
 
 ## Umfang (Stufe 1)
 
@@ -32,8 +33,8 @@ gemeinsamen Abhängigkeiten und keine gemeinsame Projektstruktur mit anderen Pro
 docs/
   SPECIFICATION.md   Spezifikation 1.4 (maßgeblich)
   DECISIONS.md       Festlegungen und Freigaben
-src/rew_distortion/  Paket (Stufen 1, 2a, 2b)
-tests/fixtures/      künftige REW-Rohantworten (noch nicht angelegt, siehe README dort)
+src/rew_distortion/  Paket (Stufen 1, 2a, 2b, 3a)
+tests/fixtures/      REW-Rohantworten des Erfassungslaufs (siehe README dort)
 ```
 
 Geplante Module laut Spezifikation §7: `api_adapter` → `parser` → `model` → `quality`
