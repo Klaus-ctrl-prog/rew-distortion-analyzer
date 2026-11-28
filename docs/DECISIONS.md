@@ -73,7 +73,7 @@ Die Spezifikation ist für diese Punkte noch nicht angepasst (§3, §7, §8, §1
 | 28.11.2026 | Verbindungsabbruch im Körper | `http.client.HTTPException` (z. B. `IncompleteRead`) ergibt `API_UNAVAILABLE`. |
 | 28.11.2026 | Port | Ganzzahl von 1 bis 65535, kein `bool`. Sonst `InvalidValueError`, vor jeder Anfrage. |
 
-**Offen:** Der erste Live-Test gegen REW braucht eine eigene Freigabe (CLAUDE.md). Bisher nur Tests mit gefälschtem Opener.
+**Live-Test (28.11.2026, Freigabe durch den Projektleiter):** REW antwortete auf `GET /version` mit 200. Die Messungsliste enthielt 12 Messungen. Alle 12 Abrufe über `fetch_measurement` waren erfolgreich (je 31 Punkte, `ppo` 3). Es wurde nur `GET` auf `127.0.0.1` gesendet. Es wurden keine Dateien angelegt und keine Titel oder Pfade ausgegeben.
 
 ## Noch nicht freigegeben
 
