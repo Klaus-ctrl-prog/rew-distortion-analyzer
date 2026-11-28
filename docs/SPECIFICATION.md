@@ -355,3 +355,22 @@ Dieser Abschnitt ist durch den Projektleiter freigegeben. Er gehört zu Version 
 - **Teilfehler:** Vorschlag angenommen. Kein Wiederholen; der Lauf bricht beim ersten Fehler ab (siehe oben).
 - **Rückgabecodes:** Eingabefehler (Modus, UUID-Format, Port, fehlende Angaben, Ausgabe unter `fixtures`) ergeben Rückgabe 2 vor jeder Anfrage. Abruf- und Laufzeitfehler ergeben Rückgabe 1.
 - **Status:** Die beiden Punkte aus dem Entwurf sind festgelegt; der Abschnitt ist freigegeben (siehe Überschrift).
+
+### 12.2 Stufe 3c: Frequenzen mit PROFILE_INCOMPLETE im Vergleich (FREIGEGEBEN durch den Projektleiter, 28.11.2026)
+
+Freigegeben. Gehört zu Version 1.5. Umsetzung noch ausstehend.
+
+**Begründung:** `PROFILE_INCOMPLETE` erscheint im Vergleich als reines Flag. Die betroffenen Frequenzen müssen in der JSON gesucht werden (Befund im Live-Test, DECISIONS.md). Die Ausgabe der Frequenzen beseitigt diesen Aufwand, ohne Werte oder Regeln zu ändern.
+
+**Umfang (minimal):**
+- Je Vergleich in `vergleich.json` ein Feld `profile_incomplete_freqs_hz`: die Frequenzen der gemeinsamen Punkte mit S∩ = {2}, aufsteigend, ohne Duplikate.
+- In `vergleich.md` je Vergleich eine Zeile mit diesen Frequenzen, oder "keine", wenn die Liste leer ist.
+- Keine Änderung an Flags, Bändern, Schwellen oder Rechenregeln.
+
+**Abgrenzung:** Keine Ursachenanalyse bei REW; keine Bewertung der Punkte; keine neuen Flags; kein Live-Zugriff.
+
+**Abnahme:** Liste leer bei identischen Messungen; Liste stimmt mit den Punkten aus `PROFILE_INCOMPLETE` überein (Testkonstruktion wie bei den Mismatch-Tests, ein Punkt ohne H3); deterministische Ausgabe; keine Titel oder Pfade.
+
+**Alternativen (nicht empfohlen):** (a) Nichts ändern, Befund bleibt in DECISIONS.md. (b) Zusätzlich die Frequenzen von `NOISE_LIMITED` ausgeben. Das ist ein größerer Umfang ohne belegten Bedarf.
+
+**Festlegung (Projektleiter):** In der Markdown-Ausgabe nur eine Zeile je Vergleich, nicht pro Band.
