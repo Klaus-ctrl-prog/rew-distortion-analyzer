@@ -84,13 +84,14 @@ Die Spezifikation ist für diese Punkte noch nicht angepasst (§3, §7, §8, §1
 | 28.11.2026 | Mehrkurven-Logik | N Kurven werden gegen eine Referenzkurve verglichen (N−1 Paarvergleiche mit der bestehenden `compare_curves`). Keine N×N-Matrix. `compare.py` und `report.py` bleiben in der Paarlogik unverändert; neu ist nur eine dünne Schleife mit einer Liste von Berichten. |
 | 28.11.2026 | Bedienung | Kommandozeile als Modul mit `argparse`, aufrufbar über `python -m rew_distortion.compare`. Eingabe zunächst Messungsverzeichnisse (Dateiquelle). Modus über UUIDs (GET-Adapter) später. Ausgabe als JSON und Markdown in ein angegebenes Verzeichnis außerhalb von `tests/fixtures/`. Keine neue Abhängigkeit. |
 
-**Stand:** Stufe 3a ist umgesetzt (siehe [SPECIFICATION.md §12](SPECIFICATION.md#12-stufe-3a-mehrmessungs-vergleich-umgesetzt-festlegungen-in-docsdecisionsmd)). Offen ist nur der Modus über UUIDs (GET-Adapter), der in der Bedienung als später festgelegt ist.
+**Stand:** Stufe 3a ist umgesetzt (siehe [SPECIFICATION.md §12](SPECIFICATION.md#12-stufe-3a-mehrmessungs-vergleich-umgesetzt-festlegungen-in-docsdecisionsmd)). Stufe 3b (UUID-Modus, §12.1) ist freigegeben und umgesetzt.
+
+**Live-Test Stufe 3b (28.11.2026, Freigabe durch den Projektleiter):** UUID-Modus gegen die lokale REW-API, ausschließlich GET auf 127.0.0.1. Drei Messungen (eine Referenz, zwei Vergleiche), Rückgabe 0. Je Vergleich 31 gemeinsame Frequenzen, in allen drei Bändern belegt. Die Messungsliste enthielt 8 Einträge; Titel und Pfade wurden nicht ausgegeben und nicht gespeichert. Beide Vergleichsberichte tragen `PROFILE_INCOMPLETE` (Definition §6: S bzw. S∩ = {2}). Die Ursache an einzelnen Punkten ist nicht untersucht.
 
 ## Noch nicht freigegeben
 
-Stand nach Stufe 3a (Festlegungen aus den Dokumenten, keine neuen Freigaben):
+Stand nach Stufe 3b (Festlegungen aus den Dokumenten, keine neuen Freigaben):
 
-- Modus der Kommandozeile über UUIDs (GET-Adapter), zurückgestellt laut Stufe-3a-Bedienung.
-- Weitere Teile von Stufe 3 über 3a hinaus (README: "nicht spezifiziert").
+- Weitere Teile von Stufe 3 über 3a und 3b hinaus (README: "nicht spezifiziert").
 - Offene Punkte aus [SPECIFICATION.md §9](SPECIFICATION.md#9-risiken-und-offene-punkte), insbesondere Nr. 20 (absolute Messgenauigkeit) und Nr. 23.
 - Freigabe der Version 1.5 durch den Projektleiter.
