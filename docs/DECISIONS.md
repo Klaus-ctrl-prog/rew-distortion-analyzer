@@ -82,7 +82,10 @@ Die Spezifikation ist für diese Punkte noch nicht angepasst (§3, §7, §8, §1
 | 28.11.2026 | Bänder | Feste Frequenzbänder für die Bandstatistik (Median, Maximum, Frequenz des Maximums): 20–100 Hz, 100–500 Hz, 500–2000 Hz. Die Statistik ist als Festlegung gekennzeichnet und keine Aussage über physikalische Genauigkeit. |
 | 28.11.2026 | Ausgabeformat | Ausgabe als JSON (maschinenlesbar) und Markdown (lesbar). HTML und Grafiken sind zurückgestellt. |
 
-**Offen:** Bedienung (Kommandozeile ohne neue Abhängigkeiten, Vorschlag), Umfang der Mehrkurven-Logik in `compare.py` und `report.py`. Die Umsetzung von 3a braucht einen eigenen Auftrag.
+| 28.11.2026 | Mehrkurven-Logik | N Kurven werden gegen eine Referenzkurve verglichen (N−1 Paarvergleiche mit der bestehenden `compare_curves`). Keine N×N-Matrix. `compare.py` und `report.py` bleiben in der Paarlogik unverändert; neu ist nur eine dünne Schleife mit einer Liste von Berichten. |
+| 28.11.2026 | Bedienung | Kommandozeile als Modul mit `argparse`, aufrufbar über `python -m rew_distortion.compare`. Eingabe zunächst Messungsverzeichnisse (Dateiquelle). Modus über UUIDs (GET-Adapter) später. Ausgabe als JSON und Markdown in ein angegebenes Verzeichnis außerhalb von `tests/fixtures/`. Keine neue Abhängigkeit. |
+
+**Offen:** Die Umsetzung von 3a braucht einen eigenen Implementierungsauftrag.
 
 ## Noch nicht freigegeben
 
