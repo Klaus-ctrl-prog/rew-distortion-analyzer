@@ -341,9 +341,9 @@ Alle Werte sind aus den gesicherten Rohbytes nachgerechnet: THD je Zeile mit Har
 
 **Festlegungen:** Bänder, Ausgabeformat, Mehrkurven-Logik und Kommandozeile sind in `docs/DECISIONS.md` (Stufe 3a) festgelegt. **Offen:** Modus über UUIDs (GET-Adapter), siehe 12.1.
 
-### 12.1 Stufe 3b: UUID-Modus der Kommandozeile (ENTWURF, nicht freigegeben)
+### 12.1 Stufe 3b: UUID-Modus der Kommandozeile (FREIGEGEBEN durch den Projektleiter, 28.11.2026)
 
-Dieser Abschnitt ist ein Vorschlag des Projektleiters zur Freigabe und keine Festlegung. Er gehört zu Version 1.5.
+Dieser Abschnitt ist durch den Projektleiter freigegeben. Er gehört zu Version 1.5; die Umsetzung ist noch nicht erfolgt.
 
 - **Eingabe:** `--reference-uuid UUID` für die Referenz, `--uuid UUID` (mehrfach) für weitere Messungen, `--out DIR` wie in 3a. Optional `--port` (Standard 4735, §7 Stufe 2b).
 - **Kein Mischen:** Dateiquelle (Verzeichnisse) und UUID-Modus schließen sich aus. Mischen ergibt einen Fehler mit Code, ohne Pfade.
