@@ -330,7 +330,7 @@ Alle Werte sind aus den gesicherten Rohbytes nachgerechnet: THD je Zeile mit Har
 **Umfang (Entwurf):**
 - Vergleich gegen eine Referenzkurve für N Messungen, je Paar mit `compare_curves` konsistent.
 - Differenzen von THD und Hn in dB je gemeinsamer Frequenz, nur aus dBFS-Werten (§5). ΔTHD auf S∩ neu berechnet.
-- Bandstatistik (Median, Maximum, Frequenz des Maximums) für Bänder 20–100, 100–500 und 500–2000 Hz. Bänder sind **OFFEN** (Festlegung durch den Projektleiter).
+- Bandstatistik (Median, Maximum, Frequenz des Maximums) für Bänder 20–100, 100–500 und 500–2000 Hz. Bänder sind FESTLEGUNG (freigegeben 28.11.2026, siehe `docs/DECISIONS.md`).
 - Ausgabe als JSON und Markdown; jede Zahl mit Qualitätsstatus und Hinweisen, Berichtskopf nach §6.1.
 - Kommandozeile ohne neue Abhängigkeiten.
 
@@ -338,4 +338,4 @@ Alle Werte sind aus den gesicherten Rohbytes nachgerechnet: THD je Zeile mit Har
 
 **Abnahme (Entwurf):** Übereinstimmung mit `compare_curves` je Paar; Selbstvergleich ergibt Differenz 0; `GRID_MISMATCH` und `HARMONIC_SET_MISMATCH` wie in §6; Ausgabe deterministisch bis auf `fetched_at_utc`; Testpfad ohne `POST`, `PUT` oder `DELETE` und ohne Schreibzugriff auf `tests/fixtures/`.
 
-**Offen:** Bänder und Statistik; Ausgabeformat; Umfang der Mehrkurven-Logik in `compare.py` und `report.py` ist noch nicht im Detail geprüft.
+**Offen:** Bedienung (Kommandozeile). Umfang der Mehrkurven-Logik in `compare.py` und `report.py` ist noch nicht im Detail geprüft. Bänder und Ausgabeformat sind freigegeben.

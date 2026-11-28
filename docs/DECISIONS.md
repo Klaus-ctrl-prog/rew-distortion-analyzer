@@ -75,6 +75,15 @@ Die Spezifikation ist für diese Punkte noch nicht angepasst (§3, §7, §8, §1
 
 **Live-Test (28.11.2026, Freigabe durch den Projektleiter):** REW antwortete auf `GET /version` mit 200. Die Messungsliste enthielt 12 Messungen. Alle 12 Abrufe über `fetch_measurement` waren erfolgreich (je 31 Punkte, `ppo` 3). Es wurde nur `GET` auf `127.0.0.1` gesendet. Es wurden keine Dateien angelegt und keine Titel oder Pfade ausgegeben.
 
+## Stufe 3a: Festlegungen (Freigabe durch den Projektleiter)
+
+| Datum | Thema | Festlegung |
+|---|---|---|
+| 28.11.2026 | Bänder | Feste Frequenzbänder für die Bandstatistik (Median, Maximum, Frequenz des Maximums): 20–100 Hz, 100–500 Hz, 500–2000 Hz. Die Statistik ist als Festlegung gekennzeichnet und keine Aussage über physikalische Genauigkeit. |
+| 28.11.2026 | Ausgabeformat | Ausgabe als JSON (maschinenlesbar) und Markdown (lesbar). HTML und Grafiken sind zurückgestellt. |
+
+**Offen:** Bedienung (Kommandozeile ohne neue Abhängigkeiten, Vorschlag), Umfang der Mehrkurven-Logik in `compare.py` und `report.py`. Die Umsetzung von 3a braucht einen eigenen Auftrag.
+
 ## Noch nicht freigegeben
 
 Implementierung, Codeänderungen, Python-Umgebung und Abhängigkeiten, REW-Abfragen,
