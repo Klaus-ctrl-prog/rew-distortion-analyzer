@@ -61,6 +61,20 @@ Die Spezifikation ist für diese Punkte noch nicht angepasst (§3, §7, §8, §1
 
 **Offen:** Die Spezifikation muss die Festlegungen aufnehmen (siehe Vorschlag). `public_view` und `request_path` sind nicht festgelegt. Stufe 2b ist zurückgestellt.
 
+## Stufe 2b: Live-GET-Adapter (Festlegungen, Freigabe durch den Projektleiter)
+
+| Datum | Thema | Festlegung |
+|---|---|---|
+| 28.11.2026 | Transport | Nur `GET`, Host fest `127.0.0.1`, Port Standard 4735 (als Parameter), Timeout 10 s. Weiterleitungen werden abgelehnt, Proxys sind abgeschaltet. |
+| 28.11.2026 | Fehlercodes | `API_UNAVAILABLE` für Verbindungsfehler und Timeout, ohne URL in der Meldung. `API_REDIRECT_REJECTED` für Weiterleitungen. |
+| 28.11.2026 | Größe | 5 MiB je Antwort. Überschreitung ergibt `FILE_TOO_LARGE`. |
+| 28.11.2026 | Ablauf | Pro Antwort `check_http_status` vor dem Parsen, danach `assemble_measurement` wie bei der Dateiquelle. |
+| 28.11.2026 | Weiterleitung ohne Location | Eine 3xx-Antwort ohne Location ergibt ebenfalls `API_REDIRECT_REJECTED`, nicht `HTTP_UNEXPECTED`. |
+| 28.11.2026 | Verbindungsabbruch im Körper | `http.client.HTTPException` (z. B. `IncompleteRead`) ergibt `API_UNAVAILABLE`. |
+| 28.11.2026 | Port | Ganzzahl von 1 bis 65535, kein `bool`. Sonst `InvalidValueError`, vor jeder Anfrage. |
+
+**Offen:** Der erste Live-Test gegen REW braucht eine eigene Freigabe (CLAUDE.md). Bisher nur Tests mit gefälschtem Opener.
+
 ## Noch nicht freigegeben
 
 Implementierung, Codeänderungen, Python-Umgebung und Abhängigkeiten, REW-Abfragen,

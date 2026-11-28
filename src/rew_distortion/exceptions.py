@@ -96,3 +96,15 @@ class UuidMismatchError(RewDistortionError):
     """UUID von Manifest, Summary, Liste oder Endpunktpfad stimmt nicht überein. Festlegung Stufe 2a."""
 
     code = "UUID_MISMATCH"
+
+
+class ApiUnavailableError(RewDistortionError):
+    """REW-API nicht erreichbar oder Timeout. Festlegung Stufe 2b. Meldung ohne URL."""
+
+    code = "API_UNAVAILABLE"
+
+
+class ApiRedirectRejectedError(RewDistortionError):
+    """REW-API antwortet mit Weiterleitung; Weiterleitungen sind verboten. Festlegung Stufe 2b."""
+
+    code = "API_REDIRECT_REJECTED"
