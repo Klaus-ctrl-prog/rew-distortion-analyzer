@@ -351,4 +351,6 @@ Dieser Abschnitt ist ein Vorschlag des Projektleiters zur Freigabe und keine Fes
 - **Fehler:** Scheitert ein Abruf, bricht der gesamte Lauf mit Fehlercode ab und schreibt keine Ausgabe. Meldungen enthalten keine URL und keinen Pfad.
 - **Ausgabe:** Wie 3a (JSON und Markdown, keine Titel oder Pfade). `fetched_at_utc` je Abruf bleibt als Provenienz erhalten.
 - **Tests:** Nur mit Mock-Opener. Kein Live-Zugriff auf REW. Ein Live-Test braucht eine gesonderte Freigabe des Projektleiters.
-- **Offen:** Ob die Referenz-UUID im Ausgabeverzeichnis als Anzeige erscheint, und ob Abrufe bei Teilfehlern wiederholt werden sollen. Beides ist nicht entschieden.
+- **Referenz-UUID in der Ausgabe:** Vorschlag angenommen. Die Referenz-UUID erscheint im Bericht wie in 3a. Eine UUID ist keine Titel- oder Pfadangabe.
+- **Teilfehler:** Vorschlag angenommen. Kein Wiederholen; der Lauf bricht beim ersten Fehler ab (siehe oben).
+- **Status:** Die beiden Punkte sind als Vorschlag festgelegt, der Abschnitt selbst bleibt bis zur Freigabe des Projektleiters ENTWURF.
