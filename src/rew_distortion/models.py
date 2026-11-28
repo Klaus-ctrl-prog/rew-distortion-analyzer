@@ -10,12 +10,23 @@ import math
 import re
 from dataclasses import dataclass, field
 from typing import Mapping
+from urllib.parse import parse_qsl, urlsplit
 
 from .exceptions import InvalidDataLayoutError, InvalidValueError
 from .numeric import is_finite_number, require_finite
 from .provenance import RawResponse
 
-_PPO_IN_PATH = re.compile(r"[?&]ppo=([0-9]+)(?![0-9])")
+# Kanonische ppo-Ganzzahl: keine Vorzeichen, keine führenden Nullen, keine Dezimalstellen.
+_PPO_CANONICAL = re.compile(r"[1-9][0-9]*")
+
+
+def _ppo_query_values(request_path: str) -> list[str]:
+    """Alle Werte des Query-Parameters ``ppo`` (Name case-insensitiv, URL-Kodierung dekodiert)."""
+    try:
+        query = urlsplit(request_path).query
+    except ValueError:  # z. B. ungültige IPv6-Notation im Pfad
+        raise InvalidValueError("ppo passt nicht zum Abfrageparameter der Distortion-Antwort") from None
+    return [value for name, value in parse_qsl(query, keep_blank_values=True) if name.casefold() == "ppo"]
 
 
 def _as_float_or_nonfinite(value: object, name: str) -> float:
@@ -75,10 +86,16 @@ class SourceInfo:
                 object.__setattr__(self, name, _as_float_or_nonfinite(value, name))
         if isinstance(self.ppo, bool) or not isinstance(self.ppo, int) or self.ppo <= 0:
             raise InvalidValueError("ppo muss eine positive ganze Zahl sein")
+        try:
+            ppo_text = str(self.ppo)
+        except ValueError:  # Python-Grenze für int→str bei sehr großen Zahlen
+            raise InvalidValueError("ppo ist außerhalb des zulässigen Bereichs") from None
         # FESTLEGUNG (N6): ppo muss mit dem Abfrageparameter der beiden Distortion-Antworten übereinstimmen.
         for raw in (self.raw_distortion_dbfs, self.raw_distortion_pct):
-            m = _PPO_IN_PATH.search(raw.request_path)
-            if m is None or int(m.group(1)) != self.ppo:
+            values = _ppo_query_values(raw.request_path)
+            # Genau ein ppo-Parameter, kanonisch geschrieben und gleich dem ppo der Quelle (String-Vergleich, kein int()).
+            if (len(values) != 1 or _PPO_CANONICAL.fullmatch(values[0]) is None
+                    or values[0] != ppo_text):
                 raise InvalidValueError("ppo passt nicht zum Abfrageparameter der Distortion-Antwort")
 
 

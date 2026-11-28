@@ -53,7 +53,7 @@ Bei `unit=percent` ist das Fundamental in `dB`, kein Prozentwert.
 
 | Objekt | Felder | Pflicht |
 |---|---|---|
-| `RawResponse` | `request_path` (inkl. Query), `http_status`, `fetched_at_utc` (ISO 8601, Zeitpunkt des vollständigen Empfangs), `byte_length`, `raw_bytes`, `raw_sha256` (SHA-256 über `raw_bytes` = **unverändert empfangene Antwortbytes**, vor JSON-Parsing) | alle (FESTLEGUNG) |
+| `RawResponse` | `request_path` (inkl. Query), `source_kind` (`rew_api` | `file`), `http_status` (int bei `rew_api`, bei `file` leer), `fetched_at_utc` (ISO 8601; bei `rew_api` Zeitpunkt des vollständigen Empfangs, bei `file` Zeitpunkt des Einlesens), `byte_length`, `raw_bytes`, `raw_sha256` (SHA-256 über `raw_bytes` = **unverändert empfangene Antwortbytes**, vor JSON-Parsing) | alle (FESTLEGUNG) |
 | `SourceInfo` | Verweise `raw_version`, `raw_measurement_list` (kann von mehreren Messungen geteilt werden), `raw_summary`, `raw_distortion_dbfs`, `raw_distortion_pct` (je `RawResponse`); `api_version`, `rew_version`, `sample_rate`, `start_freq`, `end_freq`, `date`, `ppo`, `mic_cal_path`, `soundcard_cal_path`, `spl_offset_db`, `timing_reference`, `signal_to_noise_db` | **Pflicht:** alle fünf Verweise, `api_version`, `rew_version`, `sample_rate`, `start_freq`, `end_freq`, `date`, `ppo`. **Optional (FESTLEGUNG, C1):** `mic_cal_path`, `soundcard_cal_path`, `spl_offset_db`, `timing_reference`, `signal_to_noise_db`; Fehlen wird über §6 behandelt. `signal_to_noise_db` fehlt bei REW 5.20.13 (BESTÄTIGT); übrige optionale Felder bei allen 9 Messungen vorhanden (BESTÄTIGT). Kein eigener Zeitpunkt, kein eigener Hash. |
 | `UserInput` | `spl_calibration_confirmed` (bool, Standard `false`), je `uuid` durch Nutzer/Projektleiter gesetzt, nicht aus REW; Eingabeweg wird in der Implementierung festgelegt | Pflicht mit Standardwert (FESTLEGUNG) |
 | `MeasurementRef` | `uuid` (einzige Identität); `title`, `notes` nur Anzeige | `uuid` |
@@ -177,6 +177,8 @@ Ohne Änderung an P6 (keine Ausschlusswirkung, keine Wertänderung):
 
 ## 7. Architektur
 
+**Stufe 2a (FESTLEGUNG, Entwurf; Einzelheiten in `docs/DECISIONS.md`):** `file_loader` liest ein Messungsverzeichnis mit `manifest.json` (Schlüssel `uuid` und `responses`, je Rolle `file`; keine Schema-Version, kein Pfadfeld) und erzeugt fünf `RawResponse` mit `source_kind="file"`. Die Endpunktpfade sind fest (§2) und werden aus der UUID gebildet; das Manifest kann sie nicht überschreiben. Mehrere Rollen dürfen auf dieselbe Datei verweisen. Größen: Manifest 1 MiB, je Antwort 5 MiB, gesamt 25 MiB inklusive Manifest. Symlinks und Junctions ergeben `FILE_NOT_REGULAR`; unzulässige Dateinamen ergeben `FILE_PATH_REJECTED`. Fehlerpriorität: Manifest, Namen, Antwortdateien, Parser, `UUID_MISMATCH`. `assemble` prüft die festen Pfade von `version` und `measurement_list` und ist für beide Quellen gemeinsam. `check_http_status` gilt nur für `rew_api`. `ppo=3` ist für den Dateiimport verbindlich.
+
 `api_adapter` (nur GET, Timeout; erzeugt je Antwort ein `RawResponse` mit Bytes, Zeitpunkt, SHA-256) → `parser` (§4) → `model` (unveränderliche Objekte, §3) → `quality` (§6, vor jeder Analyse; setzt `quality_flags`) → `analysis` (reine Funktionen §5, u. a. `rew_percent_quantum(x)`, `tolerance_bound(x)` = B(x), `harmonic_profile(a, S)`, Neuberechnung auf S∩; berücksichtigt nur Wertunterdrückung und Vergleichseingrenzung, nie Hinweise) → `report` (jede Zahl mit Qualitätsstatus, Hinweisen, `thd_harmonic_count`, `profile_set`, Provenienz; Kopfangaben nach §6.1).
 
 Eigenständiges Projekt ohne gemeinsamen Code, Abhängigkeiten oder Struktur mit Spatial-Analyzer.
@@ -235,7 +237,7 @@ Alle Werte sind aus den gesicherten Rohbytes nachgerechnet: THD je Zeile mit Har
 |---|---|---|
 | Provenienz | `raw_sha256` jeder `RawResponse` | = SHA-256 über die gespeicherten `raw_bytes` |
 | | `raw_bytes` mit verändertem Leerraum (gleiches JSON, andere Bytes) | anderer `raw_sha256` (Nachweis: Hash über Bytes, nicht über geparstes JSON) |
-| | jede `RawResponse` | `request_path`, `http_status`, `fetched_at_utc`, `byte_length` (= Länge `raw_bytes`), `raw_sha256` vorhanden |
+| | jede `RawResponse` | `request_path`, `source_kind`, `http_status` (gemäß `source_kind`), `fetched_at_utc`, `byte_length` (= Länge `raw_bytes`), `raw_sha256` vorhanden |
 | Parser | `freq_hz ≤ 0` | `INVALID_VALUE` |
 | | negativer Wert in `THD (%)`, `Noise (%)` oder `Hn (%)` | `INVALID_VALUE` |
 | | negativer Wert in `Fundamental (dB)` | kein Fehler |
@@ -246,6 +248,12 @@ Alle Werte sind aus den gesicherten Rohbytes nachgerechnet: THD je Zeile mit Har
 | | `data` als flaches Array | `INVALID_DATA_LAYOUT` |
 | | unbekannter `type` | `UNSUPPORTED_TYPE` |
 | | HTTP 404 | `MEASUREMENT_NOT_FOUND` |
+| Datei-Quelle | `request_path` im Manifest | `INVALID_DATA_LAYOUT` |
+| | Symlink oder Junction (Verzeichnis, Dateieintrag, `manifest.json`) | `FILE_NOT_REGULAR` |
+| | Dateiname `CONIN$`, `a<b.json`, `a.json ` | `FILE_PATH_REJECTED` |
+| | Fehlende Datei in früherer Rolle, ungültiger Name in späterer Rolle | `FILE_PATH_REJECTED` (Namen werden vorab geprüft) |
+| | `ppo=3&ppo=3`, `ppo=3.5`, `ppo=03`, `ppo=3%20`, `ppo=%2B3` | `INVALID_VALUE` |
+| | `ppo=3`, `PPO=3`, `ppo=%33` | akzeptiert |
 | Analyse | Zeile mit Länge 4 | `NO_HARMONICS`; keine THD, kein Profil, keine THD-Prüfung; Noise-Prüfung läuft |
 | | Profil jeder Zeile mit 3 ∈ S | \|Σ share_n − 1\| ≤ 1·10⁻¹² und \|even + odd − 1\| ≤ 1·10⁻¹² (ABGELEITET, Gleitkomma) |
 | | Zeile mit S = {2} | `PROFILE_INCOMPLETE`; `share_H2`, `share_H3`, `even`, `odd`, `H2_H3_db` fehlen; `profile_set` = {2} |
@@ -288,6 +296,8 @@ Alle Werte sind aus den gesicherten Rohbytes nachgerechnet: THD je Zeile mit Har
 | 20 | Absolute physikalische Messgenauigkeit (Aussagegrenze §1); unabhängiger Referenznachweis nicht Teil von Stufe 1 | – | **OFFEN** (bewusst außerhalb des Umfangs) |
 | 21 | Beta-API 0.9.8 | MITTEL | Version wird in der `RawResponse` von `/version` gespeichert |
 | 22 | Kompression | – | ausdrücklich zurückgestellt |
+| 23 | Ob `public_view` `request_path` ausgeben darf | NIEDRIG | **OFFEN** |
+| 24 | Stufe 2b (Live-GET-Adapter) | – | zurückgestellt; Freigabe durch den Projektleiter ausstehend |
 
 ## 10. Nächste Schritte
 
@@ -307,3 +317,4 @@ Alle Werte sind aus den gesicherten Rohbytes nachgerechnet: THD je Zeile mit Har
 | 1.3 (Freigabe) | Konsolidierte Spezifikation 1.3 (302-Zeilen-Fassung), geprüft und vom Projektleiter freigegeben am 27.11.2026. |
 | 1.3 (Zählwerte) | Zählwerte korrigiert: 260 → 270 Zeilen bzw. Noise-Werte; 19 Zeilen ohne Harmonische (`NO_HARMONICS`); 251 Zeilen mit Harmonischen und 1715 Hn-Werte unverändert. Belegt durch die gesicherten Rohbytes des Erfassungslaufs. Noise-Kennzahl 0,992611 an 270 Werten neu geprüft (unverändert). Regressionswerte nicht geändert. Details in DECISIONS.md. |
 | 1.3 (Regressionswerte) | Regressionswerte aus den gesicherten Rohbytes nachgerechnet: THD je Fixture; Hn und Noise je Fixture neu in §8.3. Alle Werte reproduziert, keine Wertänderung. §9 Nr. 9 und Nr. 10 geschlossen, Restbeobachtung zu `L+R Feb 2` bleibt OFFEN. |
+| 1.3 (Stufe 2a, Entwurf) | §3 `source_kind`, `http_status` und Zeitstempel für Datei-Quellen; §7 Stufe-2a-Festlegungen; §8.4 Testfälle für Datei-Quelle; §9 Nr. 23–24. Festlegungen in `docs/DECISIONS.md`. Nicht als Version freigegeben. |

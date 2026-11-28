@@ -7,7 +7,7 @@ from rew_distortion.exceptions import InvalidDataLayoutError, InvalidValueError
 from rew_distortion.models import DistortionCurve, DistortionPoint, MeasurementRef, UserInput
 from rew_distortion.provenance import RawResponse
 
-from synthetic import make_source
+from synthetic import SYNTH_UUID, TS, make_source
 
 
 def _point(freq: float, **kw) -> DistortionPoint:
@@ -42,9 +42,78 @@ def test_source_rejects_ppo_not_matching_request_path():
         dataclasses.replace(make_source(), ppo=12)  # Pfade tragen ppo=3
 
 
+def test_source_with_huge_ppo_is_invalid_value_not_valueerror():
+    # Direkt konstruierte Quelle mit sehr großem ppo: str() darf kein rohes ValueError auslösen.
+    with pytest.raises(InvalidValueError):
+        dataclasses.replace(make_source(), ppo=10 ** 5000)
+
+
 def test_source_rejects_nonpositive_ppo():
     with pytest.raises(InvalidValueError):
         dataclasses.replace(make_source(), ppo=0)
+
+
+_UNIT = {"dbfs": "dBFS", "pct": "percent"}
+_FIELD = {"dbfs": "raw_distortion_dbfs", "pct": "raw_distortion_pct"}
+
+
+def _source_with_query(side: str, query: str):
+    """Quelle mit einem der beiden Distortion-Pfade; ``query`` steht nach ``unit=…`` (leer = kein Zusatz)."""
+    path = f"/measurements/{SYNTH_UUID}/distortion?unit={_UNIT[side]}" + (f"&{query}" if query else "")
+    raw = RawResponse.from_bytes(path, 200, TS, b"{}")
+    return dataclasses.replace(make_source(), **{_FIELD[side]: raw})
+
+
+@pytest.mark.parametrize("side", ["dbfs", "pct"])
+@pytest.mark.parametrize("query", ["ppo=3", "PPO=3", "ppo=%33"])
+def test_source_accepts_ppo_variants_with_matching_value(side, query):
+    # Name case-insensitiv, URL-kodierte Ziffer wird zu 3 dekodiert; Werte bleiben kanonisch.
+    assert _source_with_query(side, query).ppo == 3
+
+
+@pytest.mark.parametrize("side", ["dbfs", "pct"])
+def test_overlong_ppo_digit_string_is_invalid_value_not_valueerror(side):
+    with pytest.raises(InvalidValueError):
+        _source_with_query(side, "ppo=" + "1" * 5000)
+
+
+@pytest.mark.parametrize("side", ["dbfs", "pct"])
+@pytest.mark.parametrize("query", [
+    "ppo=3.5", "ppo=3abc", "ppo=3,4", "ppo=03", "ppo=0", "ppo=-3", "ppo=+3", "ppo=",
+    " ppo=3", "ppo=3%20", "ppo=%203", "ppo=%2B3", "ppo=%30%33",
+])
+def test_invalid_ppo_value_rejected(side, query):
+    with pytest.raises(InvalidValueError):
+        _source_with_query(side, query)
+
+
+@pytest.mark.parametrize("side", ["dbfs", "pct"])
+@pytest.mark.parametrize("query", [
+    "",                       # fehlender Parameter
+    "ppo=3&ppo=3",            # doppelt, gleicher Wert
+    "ppo=3&PPO=3",            # doppelt, abweichende Schreibweise des Namens
+    "ppo=3&p%70o=3",          # doppelt, URL-kodierter Name
+])
+def test_missing_or_duplicate_ppo_rejected(side, query):
+    with pytest.raises(InvalidValueError):
+        _source_with_query(side, query)
+
+
+@pytest.mark.parametrize("side", ["dbfs", "pct"])
+@pytest.mark.parametrize("query", ["PPO=12", "p%70o=12", "P%50O=12"])
+def test_case_and_encoding_variants_are_recognised_as_ppo(side, query):
+    # Abweichende Schreibweise wird erkannt und verglichen, nicht übersehen: 12 != 3.
+    with pytest.raises(InvalidValueError):
+        _source_with_query(side, query)
+
+
+@pytest.mark.parametrize("side", ["dbfs", "pct"])
+@pytest.mark.parametrize("path", ["//[x", "http://[x/?ppo=3"])
+def test_unparseable_request_path_is_invalid_value(side, path):
+    # urlsplit wirft für diese Pfade ValueError; ausgegeben werden muss InvalidValueError.
+    raw = RawResponse.from_bytes(path, 200, TS, b"{}")
+    with pytest.raises(InvalidValueError):
+        dataclasses.replace(make_source(), **{_FIELD[side]: raw})
 
 
 def test_calibration_path_hidden_in_repr():

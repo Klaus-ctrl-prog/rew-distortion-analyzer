@@ -42,6 +42,25 @@ Chronologisch. Offene fachliche Punkte stehen in [SPECIFICATION.md §9](SPECIFIC
 
 **Übernahme ins Repository:** Die 19 Git-Kandidaten (Bodies und Metadaten) sowie das Manifest des Laufs und die Prüfbescheinigung wurden datenschutzgeprüft und unter `tests/fixtures/capture_20261127T112555906373Z/` abgelegt. Die zehn lokalen Originalantworten bleiben außerhalb des Repositorys.
 
+## Stufe 2a: Lokaler Datei-Loader (Festlegungen der Implementierung)
+
+Die Spezifikation ist für diese Punkte noch nicht angepasst (§3, §7, §8, §11 offen, siehe Vorschlag).
+
+| Datum | Thema | Festlegung |
+|---|---|---|
+| 28.11.2026 | Endpunkte | `/version` und `/measurements` sind fest. Der Endpunkt `/measurements/{uuid}` und die beiden Distortion-Pfade (`unit=dBFS` bzw. `unit=percent`, `ppo=3`) werden aus der UUID gebildet. Das Manifest enthält keine Pfade. |
+| 28.11.2026 | Manifest | Keine Schema-Version. Genau die Schlüssel `uuid` und `responses`, je Rolle genau `file`. Größenlimit 1 MiB. |
+| 28.11.2026 | Mehrfachverweise | Mehrere Rollen dürfen auf dieselbe Datei verweisen. Jede Rolle wird einzeln gelesen und gezählt. |
+| 28.11.2026 | Größen | Je Antwortdatei 5 MiB, gesamt 25 MiB inklusive Manifest. |
+| 28.11.2026 | Links und Junctions | Symlinks und Junctions am Messungsverzeichnis, als Dateieintrag oder als `manifest.json` ergeben `FILE_NOT_REGULAR`. Die Prüfung läuft vor jeder Pfadauflösung. |
+| 28.11.2026 | Dateinamen | Abgewiesen mit `FILE_PATH_REJECTED`: `..`, absolute Pfade, Trennzeichen, `:`, NUL, Steuerzeichen, Surrogate, `<>"\|*?`, Endung auf Leerzeichen oder Punkt, Gerätenamen einschließlich `CONIN$` und `CONOUT$`. Alle Namen werden vor dem ersten Dateizugriff geprüft. |
+| 28.11.2026 | Fehlerpriorität | Manifest, dann Namen, dann Antwortdateien, dann Parser, dann `UUID_MISMATCH`. |
+| 28.11.2026 | PPO | Der Wert muss eine kanonische Ganzzahl ohne führende Nullen sein. Der Parametername wird case-insensitiv und URL-dekodiert verglichen. Genau ein Parameter je Distortion-Pfad. Der Wert muss dem `ppo` der Quelle entsprechen. Sonst `INVALID_VALUE`. |
+| 28.11.2026 | `fetched_at_utc` | Bei `file` der Zeitpunkt des Einlesens, bei `rew_api` der Zeitpunkt des Empfangs. |
+| 28.11.2026 | `source_kind` | `rew_api` oder `file`. Bei `file` ist `http_status` leer. |
+
+**Offen:** Die Spezifikation muss die Festlegungen aufnehmen (siehe Vorschlag). `public_view` und `request_path` sind nicht festgelegt. Stufe 2b ist zurückgestellt.
+
 ## Noch nicht freigegeben
 
 Implementierung, Codeänderungen, Python-Umgebung und Abhängigkeiten, REW-Abfragen,
