@@ -117,6 +117,7 @@ def main(argv: list[str] | None = None) -> int:
     from .exceptions import RewDistortionError
     from .multi import analyze_for_comparison, build_report, to_markdown
     from .sources.file_loader import load_file_curve
+    from .parsers.measurements import _UUID
     from .sources.rew_api import DEFAULT_PORT, fetch_measurement
 
     parser = argparse.ArgumentParser(
@@ -126,11 +127,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--reference", help="Messungsverzeichnis der Referenz (Dateiquelle)")
     parser.add_argument("--reference-uuid", help="UUID der Referenz (UUID-Modus)")
     parser.add_argument("--uuid", action="append", default=[], help="weitere UUID (UUID-Modus, mehrfach)")
-    parser.add_argument("--port", type=int, default=DEFAULT_PORT, help="Port der lokalen REW-API (UUID-Modus)")
+    parser.add_argument("--port", type=int, default=None, help="Port der lokalen REW-API (nur UUID-Modus)")
     parser.add_argument("--out", required=True, help="Ausgabeverzeichnis (nicht unter fixtures)")
     parser.add_argument("dirs", nargs="*", help="weitere Messungsverzeichnisse (Dateiquelle)")
     args = parser.parse_args(argv)
 
+    # Eingabefehler (Modus, Format, Port) ergeben Rückgabe 2, bevor eine Anfrage oder Ausgabe entsteht.
     uuid_mode = args.reference_uuid is not None or bool(args.uuid)
     file_mode = args.reference is not None or bool(args.dirs)
     if uuid_mode and file_mode:
@@ -142,6 +144,17 @@ def main(argv: list[str] | None = None) -> int:
     if not uuid_mode and (args.reference is None or not args.dirs):
         print("Fehler: MODE_INCOMPLETE", file=sys.stderr)
         return 2
+    if not uuid_mode and args.port is not None:
+        print("Fehler: MODE_MIXED", file=sys.stderr)
+        return 2
+    port = DEFAULT_PORT if args.port is None else args.port
+    if uuid_mode:
+        if not all(_UUID.fullmatch(u) for u in [args.reference_uuid, *args.uuid]):
+            print("Fehler: UUID_FORMAT", file=sys.stderr)
+            return 2
+        if isinstance(port, bool) or not 1 <= port <= 65535:
+            print("Fehler: PORT_RANGE", file=sys.stderr)
+            return 2
 
     parts = set(os.path.normcase(os.path.realpath(args.out)).split(os.sep))
     if parts & _FORBIDDEN_OUT_PARTS:
@@ -150,7 +163,7 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         if uuid_mode:
-            sources = [fetch_measurement(u, port=args.port) for u in [args.reference_uuid, *args.uuid]]
+            sources = [fetch_measurement(u, port=port) for u in [args.reference_uuid, *args.uuid]]
         else:
             sources = [load_file_curve(d) for d in [args.reference, *args.dirs]]
         curves = apply_set_flags(tuple(analyze_for_comparison(c) for c in sources))

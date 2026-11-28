@@ -349,8 +349,9 @@ Dieser Abschnitt ist durch den Projektleiter freigegeben. Er gehört zu Version 
 - **Kein Mischen:** Dateiquelle (Verzeichnisse) und UUID-Modus schließen sich aus. Mischen ergibt einen Fehler mit Code, ohne Pfade.
 - **Abruf:** Je UUID `fetch_measurement` aus `sources/rew_api.py`. Ausschließlich `GET` auf `127.0.0.1`, Fehlerverhalten wie §7 Stufe 2b.
 - **Fehler:** Scheitert ein Abruf, bricht der gesamte Lauf mit Fehlercode ab und schreibt keine Ausgabe. Meldungen enthalten keine URL und keinen Pfad.
-- **Ausgabe:** Wie 3a (JSON und Markdown, keine Titel oder Pfade). `fetched_at_utc` je Abruf bleibt als Provenienz erhalten.
+- **Ausgabe:** Wie 3a (JSON und Markdown, keine Titel oder Pfade). Die Provenienz `fetched_at_utc` je Abruf bleibt in den Rohantworten der Messung erhalten; der Vergleichsbericht übernimmt sie nicht.
 - **Tests:** Nur mit Mock-Opener. Kein Live-Zugriff auf REW. Ein Live-Test braucht eine gesonderte Freigabe des Projektleiters.
 - **Referenz-UUID in der Ausgabe:** Vorschlag angenommen. Die Referenz-UUID erscheint im Bericht wie in 3a. Eine UUID ist keine Titel- oder Pfadangabe.
 - **Teilfehler:** Vorschlag angenommen. Kein Wiederholen; der Lauf bricht beim ersten Fehler ab (siehe oben).
-- **Status:** Die beiden Punkte sind als Vorschlag festgelegt, der Abschnitt selbst bleibt bis zur Freigabe des Projektleiters ENTWURF.
+- **Rückgabecodes:** Eingabefehler (Modus, UUID-Format, Port, fehlende Angaben, Ausgabe unter `fixtures`) ergeben Rückgabe 2 vor jeder Anfrage. Abruf- und Laufzeitfehler ergeben Rückgabe 1.
+- **Status:** Die beiden Punkte aus dem Entwurf sind festgelegt; der Abschnitt ist freigegeben (siehe Überschrift).

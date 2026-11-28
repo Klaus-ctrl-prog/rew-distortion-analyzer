@@ -286,8 +286,64 @@ def test_uuid_mode_fetch_failure_aborts_without_output(tmp_path, monkeypatch, ca
     assert not out.exists()
 
 
-def test_uuid_mode_rejects_invalid_port_before_any_request(tmp_path, monkeypatch):
+def test_uuid_mode_rejects_invalid_port_before_any_request(tmp_path, monkeypatch, capsys):
     opener = _patch_api(monkeypatch, (UA, ROWS_A), (UB, ROWS_B))
-    rc = main(["--reference-uuid", UA, "--uuid", UB, "--port", "0", "--out", str(tmp_path / "o")])
-    assert rc == 1
-    assert opener.requests == []
+    out = tmp_path / "o"
+    rc = main(["--reference-uuid", UA, "--uuid", UB, "--port", "0", "--out", str(out)])
+    assert rc == 2
+    assert "PORT_RANGE" in capsys.readouterr().err
+    assert opener.requests == [] and not out.exists()
+
+
+def test_uuid_mode_rejects_invalid_uuid_before_any_request(tmp_path, monkeypatch, capsys):
+    opener = _patch_api(monkeypatch, (UA, ROWS_A), (UB, ROWS_B))
+    out = tmp_path / "o"
+    rc = main(["--reference-uuid", "keine-uuid", "--uuid", UB, "--out", str(out)])
+    assert rc == 2
+    assert "UUID_FORMAT" in capsys.readouterr().err
+    assert opener.requests == [] and not out.exists()
+
+
+def test_file_mode_rejects_port(tmp_path, capsys):
+    ref = _dir(tmp_path / "ref", UA, ROWS_A)
+    other = _dir(tmp_path / "oth", UB, ROWS_B)
+    assert main(["--reference", ref, "--port", "4735", "--out", str(tmp_path / "o"), other]) == 2
+    assert "MODE_MIXED" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("argv_extra", [
+    ["--reference", "DIR"],          # UUID-Modus mit Verzeichnis-Referenz
+    ["DIR"],                         # UUID-Modus mit weiterem Verzeichnis
+    ["--reference", "DIR", "DIR"],   # gemischt, beide Zweige
+])
+def test_uuid_mode_refuses_each_mixed_combination(tmp_path, monkeypatch, capsys, argv_extra):
+    opener = _patch_api(monkeypatch, (UA, ROWS_A), (UB, ROWS_B))
+    extra = [str(tmp_path) if x == "DIR" else x for x in argv_extra]
+    out = tmp_path / "o"
+    rc = main(["--reference-uuid", UA, "--uuid", UB, *extra, "--out", str(out)])
+    assert rc == 2
+    err = capsys.readouterr().err
+    assert "MODE_MIXED" in err and str(tmp_path) not in err
+    assert opener.requests == [] and not out.exists()
+
+
+def test_incomplete_modes_make_no_request_and_no_output(tmp_path, monkeypatch, capsys):
+    opener = _patch_api(monkeypatch, (UA, ROWS_A), (UB, ROWS_B))
+    out = tmp_path / "o"
+    assert main(["--reference-uuid", UA, "--out", str(out)]) == 2
+    assert main(["--uuid", UB, "--out", str(out)]) == 2
+    assert main(["--out", str(out)]) == 2
+    err = capsys.readouterr().err
+    assert err.count("MODE_INCOMPLETE") == 3
+    assert opener.requests == [] and not out.exists()
+
+
+def test_uuid_mode_output_has_no_title_and_refuses_fixtures(tmp_path, monkeypatch):
+    _patch_api(monkeypatch, (UA, ROWS_A), (UB, ROWS_B))
+    out = tmp_path / "o"
+    assert main(["--reference-uuid", UA, "--uuid", UB, "--out", str(out)]) == 0
+    text = (out / "vergleich.json").read_text(encoding="utf-8") + (out / "vergleich.md").read_text(encoding="utf-8")
+    assert "synthetisch" not in text and str(tmp_path) not in text
+    fixtures_out = tmp_path / "tests" / "fixtures" / "x"
+    assert main(["--reference-uuid", UA, "--uuid", UB, "--out", str(fixtures_out)]) == 2
+    assert not fixtures_out.exists()
