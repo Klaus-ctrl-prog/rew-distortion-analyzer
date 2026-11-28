@@ -95,3 +95,12 @@ Stand nach Stufe 3b (Festlegungen aus den Dokumenten, keine neuen Freigaben):
 - Weitere Teile von Stufe 3 über 3a und 3b hinaus (README: "nicht spezifiziert").
 - Offene Punkte aus [SPECIFICATION.md §9](SPECIFICATION.md#9-risiken-und-offene-punkte), insbesondere Nr. 20 (absolute Messgenauigkeit) und Nr. 23.
 - Freigabe der Version 1.5 durch den Projektleiter.
+
+## Offline-Auswertung §9 Nr. 1 (REW-THD-dBFS): geprüfte Hypothesen
+
+Ohne neue Messungen, nur die gespeicherten Fixtures (Stand 28.11.2026). Kein Befund zur Ursache bei REW; die Ursache bleibt **OFFEN** (§9 Nr. 1).
+
+- **BESTÄTIGT:** In den Messungen 01 und 02 stimmt die REW-dBFS-THD mit der Formel aus §6 (Summe der Harmonischen in dBFS) auf höchstens 0,18 dB überein.
+- **BESTÄTIGT:** In den Messungen 03 bis 09 weicht die REW-dBFS-THD um 30 bis 100 dB ab. Die Abweichung ist nicht konstant und ändert sich zeilenweise.
+- **Ausgeschlossen:** Summe nur über die ersten Harmonischen H2 bis Hk; Zugabe des Rauschens; Bezug auf die Fundamentale; fester Versatz pro Messung. In den Messungen 03 bis 09 stimmt keine dieser Größen mit einer Zeile überein.
+- **Nebenbefund:** Auch in den konsistenten Messungen 01 und 02 passen die Prozent-Spalten zeilenweise nicht zu den dBFS-Harmonischen (Streuung 17 bis 41 dB). Die Prozent-Spalten sind daher kein unabhängiger Maßstab für diese Prüfung. Die eigene THD der Spezifikation (aus den dBFS-Harmonischen) ist davon nicht betroffen.
