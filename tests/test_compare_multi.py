@@ -155,6 +155,8 @@ def test_report_flags_grid_mismatch(curves):
     coarser = replace(b, points=b.points[:2])  # anderes Frequenzraster
     flags = build_report(a, [coarser])["comparisons"][0]["flags"]
     assert "GRID_MISMATCH" in flags
+    # Gegenprobe: gleiches Raster ohne Eingriff hat kein GRID_MISMATCH.
+    assert "GRID_MISMATCH" not in build_report(a, [b])["comparisons"][0]["flags"]
 
 
 def test_report_flags_harmonic_set_mismatch(curves):
@@ -171,6 +173,8 @@ def test_report_flags_harmonic_set_mismatch(curves):
     other = replace(b, points=tuple(changed))
     flags = build_report(a, [other])["comparisons"][0]["flags"]
     assert "HARMONIC_SET_MISMATCH" in flags
+    # Gegenprobe: unveränderte Harmonikmengen ergeben kein HARMONIC_SET_MISMATCH.
+    assert "HARMONIC_SET_MISMATCH" not in build_report(a, [b])["comparisons"][0]["flags"]
 
 
 def test_cli_makes_no_http_request(tmp_path, monkeypatch):
@@ -187,10 +191,13 @@ def test_cli_makes_no_http_request(tmp_path, monkeypatch):
     assert main(["--reference", ref, "--out", str(tmp_path / "o"), other]) == 0
 
 
-@pytest.mark.parametrize("module", ["band_stats", "multi", "compare"])
+@pytest.mark.parametrize("module", [
+    "band_stats.py", "multi.py", "compare.py", "analysis.py", "sources/file_loader.py",
+])
 def test_stage_3a_source_has_no_write_methods_or_http(module):
     import pathlib
     import rew_distortion
-    src = (pathlib.Path(rew_distortion.__file__).parent / f"{module}.py").read_text(encoding="utf-8")
-    for forbidden in ('"POST"', '"PUT"', '"DELETE"', "http.client", "urllib", "requests"):
-        assert forbidden not in src, f"{module}.py enthält {forbidden}"
+    src = (pathlib.Path(rew_distortion.__file__).parent / module).read_text(encoding="utf-8")
+    for forbidden in ('"POST"', "'POST'", '"PUT"', "'PUT'", '"DELETE"', "'DELETE'",
+                      "http.client", "urllib", "requests"):
+        assert forbidden not in src, f"{module} enthält {forbidden}"
