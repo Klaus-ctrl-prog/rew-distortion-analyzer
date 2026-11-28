@@ -306,7 +306,7 @@ Alle Werte sind aus den gesicherten Rohbytes nachgerechnet: THD je Zeile mit Har
 1. ~~Prüfung und Freigabe dieses Entwurfs 1.3.~~ Erledigt (27.11.2026, Freigabe als Planungsgrundlage).
 2. ~~Festlegung des Projektstandorts.~~ Erledigt (siehe `docs/DECISIONS.md`).
 3. ~~Gesonderte Freigabe für das Anlegen der Fixtures (neue GET-Abrufe der 9 Messungen).~~ Erledigt (Erfassungslauf, offline übernommen; siehe `tests/fixtures/README.md`).
-4. ~~Implementierung als eigenes Arbeitspaket.~~ Erledigt für Stufen 1, 2a, 2b und 3a (§12).
+4. ~~Implementierung als eigenes Arbeitspaket.~~ Erledigt für Stufen 1, 2a, 2b, 3a (§12), 3b (§12.1) und 3c (§12.2). Der Live-Test der Stufe 3b ist in `docs/DECISIONS.md` festgehalten.
 
 ## 11. Änderungshistorie
 

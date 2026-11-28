@@ -3,10 +3,11 @@
 Eigenständiges Werkzeug zur Auswertung von Verzerrungsdaten (THD, Harmonische H2–H9,
 Noise, Harmonischenprofil) aus der REST-API von Room EQ Wizard (REW).
 
-> **Status:** Stufe 1 (Analyse), Stufe 2a (lokaler Datei-Loader), Stufe 2b (Live-GET-Adapter)
-> und Stufe 3a (Mehrmessungs-Vergleich) sind umgesetzt. Grundlage ist die
-> [Spezifikation 1.4](docs/SPECIFICATION.md), freigegeben am 28.11.2026; Stufe 3a steht in §12
-> und ist in Version 1.5 noch nicht freigegeben. Weitere Teile von Stufe 3 sind nicht spezifiziert.
+> **Status:** Stufe 1 (Analyse), Stufe 2a (lokaler Datei-Loader), Stufe 2b (Live-GET-Adapter),
+> Stufe 3a (Mehrmessungs-Vergleich), Stufe 3b (UUID-Modus über die lokale REW-API) und Stufe 3c
+> (Frequenzen mit `PROFILE_INCOMPLETE`) sind umgesetzt. Grundlage ist die
+> [Spezifikation 1.4](docs/SPECIFICATION.md), freigegeben am 28.11.2026. Die Stufen 3a bis 3c stehen
+> in §12 bis §12.2 und sind in Version 1.5 noch nicht freigegeben. Weitere Teile von Stufe 3 sind nicht spezifiziert.
 
 ## Umfang (Stufe 1)
 
