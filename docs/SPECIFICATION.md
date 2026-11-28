@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| Version | **1.3** |
-| Status | **FREIGEGEBEN (27.11.2026) – ausschließlich als Grundlage für die weitere Projektplanung.** Keine Freigabe für Implementierung, REW-Abfragen, Messungen oder Fixture-Erstellung. Offene Punkte (§9) bleiben OFFEN. |
-| Stand | 27.11.2026 |
+| Version | **1.4** |
+| Status | **FREIGEGEBEN (28.11.2026).** Stufe 1 (Analyse), Stufe 2a (lokaler Datei-Loader) und Stufe 2b (Live-GET-Adapter) sind umgesetzt. Ein Live-Test gegen REW wurde nur mit GET auf 127.0.0.1 durchgeführt. Offene Punkte (§9) bleiben OFFEN. |
+| Stand | 28.11.2026 |
 | Datengrundlage | REW 5.40 Beta 135, API 0.9.8. 9 reale Sweep-Messungen (1 × REW 5.40 beta 115, 8 × REW 5.20.13), abgefragt mit ppo = 3: 270 Zeilen, davon 251 mit Harmonischen und 19 ohne Harmonische (`NO_HARMONICS`); 1715 Hn-Werte, 270 Noise-Werte. Zählwerte bestätigt durch den Erfassungslauf `capture_20261127T112555906373Z` (Rohbytes lokal außerhalb des Repositorys, siehe §8.1, DECISIONS.md). |
 | Kennzeichnung | **BESTÄTIGT** an diesen Daten nachgewiesen · **ABGELEITET** aus nachgewiesenen Daten oder Theorie gefolgert · **OFFEN** nicht belegt · **FESTLEGUNG** Projektleiter-Entscheidung bzw. Projektregel, keine Messaussage |
 | Projektgrenze | Vollständig eigenständiges Projekt; keine gemeinsame Architektur, kein gemeinsamer Code, keine gemeinsamen Abhängigkeiten oder Projektstruktur mit Spatial-Analyzer (FESTLEGUNG). |
@@ -177,7 +177,9 @@ Ohne Änderung an P6 (keine Ausschlusswirkung, keine Wertänderung):
 
 ## 7. Architektur
 
-**Stufe 2a (FESTLEGUNG, Entwurf; Einzelheiten in `docs/DECISIONS.md`):** `file_loader` liest ein Messungsverzeichnis mit `manifest.json` (Schlüssel `uuid` und `responses`, je Rolle `file`; keine Schema-Version, kein Pfadfeld) und erzeugt fünf `RawResponse` mit `source_kind="file"`. Die Endpunktpfade sind fest (§2) und werden aus der UUID gebildet; das Manifest kann sie nicht überschreiben. Mehrere Rollen dürfen auf dieselbe Datei verweisen. Größen: Manifest 1 MiB, je Antwort 5 MiB, gesamt 25 MiB inklusive Manifest. Symlinks und Junctions ergeben `FILE_NOT_REGULAR`; unzulässige Dateinamen ergeben `FILE_PATH_REJECTED`. Fehlerpriorität: Manifest, Namen, Antwortdateien, Parser, `UUID_MISMATCH`. `assemble` prüft die festen Pfade von `version` und `measurement_list` und ist für beide Quellen gemeinsam. `check_http_status` gilt nur für `rew_api`. `ppo=3` ist für den Dateiimport verbindlich.
+**Stufe 2a (FESTLEGUNG; Einzelheiten in `docs/DECISIONS.md`):** `file_loader` liest ein Messungsverzeichnis mit `manifest.json` (Schlüssel `uuid` und `responses`, je Rolle `file`; keine Schema-Version, kein Pfadfeld) und erzeugt fünf `RawResponse` mit `source_kind="file"`. Die Endpunktpfade sind fest (§2) und werden aus der UUID gebildet; das Manifest kann sie nicht überschreiben. Mehrere Rollen dürfen auf dieselbe Datei verweisen. Größen: Manifest 1 MiB, je Antwort 5 MiB, gesamt 25 MiB inklusive Manifest. Symlinks und Junctions ergeben `FILE_NOT_REGULAR`; unzulässige Dateinamen ergeben `FILE_PATH_REJECTED`. Fehlerpriorität: Manifest, Namen, Antwortdateien, Parser, `UUID_MISMATCH`. `assemble` prüft die festen Pfade von `version` und `measurement_list` und ist für beide Quellen gemeinsam. `check_http_status` gilt nur für `rew_api`. `ppo=3` ist für den Dateiimport verbindlich.
+
+**Stufe 2b (FESTLEGUNG; `api_adapter` = `sources/rew_api.py`):** Ausschließlich `GET` auf `127.0.0.1`, Port Standard 4735 (als Parameter), Timeout 10 s, Proxys abgeschaltet. Weiterleitungen (auch 3xx ohne Location) ergeben `API_REDIRECT_REJECTED`. Verbindungsfehler, Timeout und Abbrüche beim Lesen ergeben `API_UNAVAILABLE` ohne URL in der Meldung. Antworten sind je 5 MiB begrenzt (`FILE_TOO_LARGE`). Die Statusprüfung (§2) läuft vor dem Parsen. Danach gilt `assemble` wie bei der Dateiquelle.
 
 `api_adapter` (nur GET, Timeout; erzeugt je Antwort ein `RawResponse` mit Bytes, Zeitpunkt, SHA-256) → `parser` (§4) → `model` (unveränderliche Objekte, §3) → `quality` (§6, vor jeder Analyse; setzt `quality_flags`) → `analysis` (reine Funktionen §5, u. a. `rew_percent_quantum(x)`, `tolerance_bound(x)` = B(x), `harmonic_profile(a, S)`, Neuberechnung auf S∩; berücksichtigt nur Wertunterdrückung und Vergleichseingrenzung, nie Hinweise) → `report` (jede Zahl mit Qualitätsstatus, Hinweisen, `thd_harmonic_count`, `profile_set`, Provenienz; Kopfangaben nach §6.1).
 
@@ -297,7 +299,7 @@ Alle Werte sind aus den gesicherten Rohbytes nachgerechnet: THD je Zeile mit Har
 | 21 | Beta-API 0.9.8 | MITTEL | Version wird in der `RawResponse` von `/version` gespeichert |
 | 22 | Kompression | – | ausdrücklich zurückgestellt |
 | 23 | Ob `public_view` `request_path` ausgeben darf | NIEDRIG | **OFFEN** |
-| 24 | Stufe 2b (Live-GET-Adapter) | – | zurückgestellt; Freigabe durch den Projektleiter ausstehend |
+| 24 | Stufe 2b (Live-GET-Adapter) | – | umgesetzt; Mock-Tests und Live-Test (12 Messungen, GET only) bestanden |
 
 ## 10. Nächste Schritte
 
@@ -317,4 +319,5 @@ Alle Werte sind aus den gesicherten Rohbytes nachgerechnet: THD je Zeile mit Har
 | 1.3 (Freigabe) | Konsolidierte Spezifikation 1.3 (302-Zeilen-Fassung), geprüft und vom Projektleiter freigegeben am 27.11.2026. |
 | 1.3 (Zählwerte) | Zählwerte korrigiert: 260 → 270 Zeilen bzw. Noise-Werte; 19 Zeilen ohne Harmonische (`NO_HARMONICS`); 251 Zeilen mit Harmonischen und 1715 Hn-Werte unverändert. Belegt durch die gesicherten Rohbytes des Erfassungslaufs. Noise-Kennzahl 0,992611 an 270 Werten neu geprüft (unverändert). Regressionswerte nicht geändert. Details in DECISIONS.md. |
 | 1.3 (Regressionswerte) | Regressionswerte aus den gesicherten Rohbytes nachgerechnet: THD je Fixture; Hn und Noise je Fixture neu in §8.3. Alle Werte reproduziert, keine Wertänderung. §9 Nr. 9 und Nr. 10 geschlossen, Restbeobachtung zu `L+R Feb 2` bleibt OFFEN. |
-| 1.3 (Stufe 2a, Entwurf) | §3 `source_kind`, `http_status` und Zeitstempel für Datei-Quellen; §7 Stufe-2a-Festlegungen; §8.4 Testfälle für Datei-Quelle; §9 Nr. 23–24. Festlegungen in `docs/DECISIONS.md`. Nicht als Version freigegeben. |
+| 1.3 (Stufe 2a, Entwurf) | §3 `source_kind`, `http_status` und Zeitstempel für Datei-Quellen; §7 Stufe-2a-Festlegungen; §8.4 Testfälle für Datei-Quelle; §9 Nr. 23–24. Festlegungen in `docs/DECISIONS.md`. |
+| 1.4 (28.11.2026) | Freigegeben. Ergänzt um Stufe 2b (§7, Fehlercodes `API_UNAVAILABLE`, `API_REDIRECT_REJECTED`) und §9 Nr. 24 (Stufe 2b umgesetzt). Festlegungen in `docs/DECISIONS.md`. |
