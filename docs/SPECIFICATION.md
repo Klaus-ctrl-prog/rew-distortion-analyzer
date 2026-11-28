@@ -343,7 +343,7 @@ Alle Werte sind aus den gesicherten Rohbytes nachgerechnet: THD je Zeile mit Har
 
 ### 12.1 Stufe 3b: UUID-Modus der Kommandozeile (FREIGEGEBEN durch den Projektleiter, 28.11.2026)
 
-Dieser Abschnitt ist durch den Projektleiter freigegeben. Er gehört zu Version 1.5; die Umsetzung ist noch nicht erfolgt.
+Dieser Abschnitt ist durch den Projektleiter freigegeben. Er gehört zu Version 1.5. **Umgesetzt** in `compare.py` (`main`); Tests mit Mock-Opener in `tests/test_compare_multi.py` (Bänder-Gleichheit mit Dateimodus, nur GET auf 127.0.0.1, MODE_MIXED und MODE_INCOMPLETE ohne Pfade, Abbruch ohne Ausgabe bei API_UNAVAILABLE, ungültiger Port ohne Anfrage). Der Live-Test gegen REW ist nicht durchgeführt und braucht eine gesonderte Freigabe.
 
 - **Eingabe:** `--reference-uuid UUID` für die Referenz, `--uuid UUID` (mehrfach) für weitere Messungen, `--out DIR` wie in 3a. Optional `--port` (Standard 4735, §7 Stufe 2b).
 - **Kein Mischen:** Dateiquelle (Verzeichnisse) und UUID-Modus schließen sich aus. Mischen ergibt einen Fehler mit Code, ohne Pfade.

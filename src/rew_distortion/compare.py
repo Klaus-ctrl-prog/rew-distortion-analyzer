@@ -102,10 +102,12 @@ _FORBIDDEN_OUT_PARTS = frozenset({"fixtures"})
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Kommandozeile (Festlegung Stufe 3a): Referenz gegen weitere Messungsverzeichnisse vergleichen.
+    """Kommandozeile (Stufen 3a und 3b): Referenz gegen weitere Messungen vergleichen.
 
-    Nur Dateiquelle, kein Netzwerkzugriff. Ausgabe als ``vergleich.json`` und ``vergleich.md``.
-    Ausgabeverzeichnisse unterhalb von ``fixtures`` werden abgelehnt.
+    Dateiquelle: ``--reference DIR`` und weitere Verzeichnisse. UUID-Modus (Stufe 3b): ``--reference-uuid``
+    und ``--uuid`` über die lokale REW-API, nur GET. Beide Quellen dürfen nicht gemischt werden.
+    Ausgabe als ``vergleich.json`` und ``vergleich.md``. Ausgabeverzeichnisse unterhalb von ``fixtures``
+    werden abgelehnt. Scheitert ein Abruf, endet der Lauf ohne Ausgabe.
     """
     import argparse
     import json
@@ -115,15 +117,31 @@ def main(argv: list[str] | None = None) -> int:
     from .exceptions import RewDistortionError
     from .multi import analyze_for_comparison, build_report, to_markdown
     from .sources.file_loader import load_file_curve
+    from .sources.rew_api import DEFAULT_PORT, fetch_measurement
 
     parser = argparse.ArgumentParser(
         prog="python -m rew_distortion.compare",
-        description="Vergleicht Messungsverzeichnisse mit einer Referenz (Dateiquelle).",
+        description="Vergleicht Messungen mit einer Referenz: Dateiquelle oder UUID-Modus (lokale REW-API, nur GET).",
     )
-    parser.add_argument("--reference", required=True, help="Messungsverzeichnis der Referenz")
+    parser.add_argument("--reference", help="Messungsverzeichnis der Referenz (Dateiquelle)")
+    parser.add_argument("--reference-uuid", help="UUID der Referenz (UUID-Modus)")
+    parser.add_argument("--uuid", action="append", default=[], help="weitere UUID (UUID-Modus, mehrfach)")
+    parser.add_argument("--port", type=int, default=DEFAULT_PORT, help="Port der lokalen REW-API (UUID-Modus)")
     parser.add_argument("--out", required=True, help="Ausgabeverzeichnis (nicht unter fixtures)")
-    parser.add_argument("dirs", nargs="+", help="weitere Messungsverzeichnisse")
+    parser.add_argument("dirs", nargs="*", help="weitere Messungsverzeichnisse (Dateiquelle)")
     args = parser.parse_args(argv)
+
+    uuid_mode = args.reference_uuid is not None or bool(args.uuid)
+    file_mode = args.reference is not None or bool(args.dirs)
+    if uuid_mode and file_mode:
+        print("Fehler: MODE_MIXED", file=sys.stderr)
+        return 2
+    if uuid_mode and (args.reference_uuid is None or not args.uuid):
+        print("Fehler: MODE_INCOMPLETE", file=sys.stderr)
+        return 2
+    if not uuid_mode and (args.reference is None or not args.dirs):
+        print("Fehler: MODE_INCOMPLETE", file=sys.stderr)
+        return 2
 
     parts = set(os.path.normcase(os.path.realpath(args.out)).split(os.sep))
     if parts & _FORBIDDEN_OUT_PARTS:
@@ -131,9 +149,11 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     try:
-        curves = apply_set_flags(
-            tuple(analyze_for_comparison(load_file_curve(d)) for d in [args.reference, *args.dirs])
-        )
+        if uuid_mode:
+            sources = [fetch_measurement(u, port=args.port) for u in [args.reference_uuid, *args.uuid]]
+        else:
+            sources = [load_file_curve(d) for d in [args.reference, *args.dirs]]
+        curves = apply_set_flags(tuple(analyze_for_comparison(c) for c in sources))
     except RewDistortionError as exc:
         print(f"Fehler: {exc.code}", file=sys.stderr)
         return 1

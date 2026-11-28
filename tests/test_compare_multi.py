@@ -201,3 +201,93 @@ def test_stage_3a_source_has_no_write_methods_or_http(module):
     for forbidden in ('"POST"', "'POST'", '"PUT"', "'PUT'", '"DELETE"', "'DELETE'",
                       "http.client", "urllib", "requests"):
         assert forbidden not in src, f"{module} enthält {forbidden}"
+
+
+# --- Stufe 3b: UUID-Modus über den GET-Adapter (nur Mock-Opener, kein Live-Zugriff) ---
+
+from rew_distortion.sources import rew_api  # noqa: E402
+from rew_distortion.sources.file_loader import _endpoint_paths  # noqa: E402
+from rew_distortion.sources.rew_api import DEFAULT_PORT  # noqa: E402
+from test_rew_api import FakeOpener  # noqa: E402
+
+API_BASE = f"http://127.0.0.1:{DEFAULT_PORT}"
+
+
+def _patch_api(monkeypatch, *pairs):
+    """pairs: (uuid, rows_dbfs) je Messung. Ersetzt den Standard-Opener durch einen Fake mit allen Antworten."""
+    table = {}
+    entries = {}
+    for uuid, rows in pairs:
+        entries[str(len(entries) + 1)] = {"uuid": uuid, "title": "synthetisch"}
+        bodies = {
+            "summary": summary_bytes(uuid=uuid),
+            "distortion_dbfs": distortion_bytes(rows, "dBFS"),
+            "distortion_pct": distortion_bytes(ROWS_PCT, "percent"),
+        }
+        for role, path in _endpoint_paths(uuid).items():
+            if role in bodies:
+                table[API_BASE + path] = (200, bodies[role])
+    listing = json.dumps(entries).encode("utf-8")
+    for uuid, _ in pairs:
+        table[API_BASE + _endpoint_paths(uuid)["version"]] = (200, VERSION)
+        table[API_BASE + _endpoint_paths(uuid)["measurement_list"]] = (200, listing)
+    opener = FakeOpener(table)
+    monkeypatch.setattr(rew_api, "_default_opener", lambda: opener)
+    return opener
+
+
+def test_uuid_mode_bands_equal_file_mode(tmp_path, monkeypatch):
+    _patch_api(monkeypatch, (UA, ROWS_A), (UB, ROWS_B))
+    api_out, file_out = tmp_path / "api", tmp_path / "file"
+    assert main(["--reference-uuid", UA, "--uuid", UB, "--out", str(api_out)]) == 0
+    ref = _dir(tmp_path / "ref", UA, ROWS_A)
+    oth = _dir(tmp_path / "oth", UB, ROWS_B)
+    assert main(["--reference", ref, "--out", str(file_out), oth]) == 0
+    api = json.loads((api_out / "vergleich.json").read_text(encoding="utf-8"))
+    fil = json.loads((file_out / "vergleich.json").read_text(encoding="utf-8"))
+    assert [c["bands"] for c in api["comparisons"]] == [c["bands"] for c in fil["comparisons"]]
+    assert api["reference_uuid"] == UA
+
+
+def test_uuid_mode_uses_only_get_on_localhost(tmp_path, monkeypatch):
+    opener = _patch_api(monkeypatch, (UA, ROWS_A), (UB, ROWS_B))
+    assert main(["--reference-uuid", UA, "--uuid", UB, "--out", str(tmp_path / "o")]) == 0
+    assert opener.requests and all(m == "GET" for m, _, _ in opener.requests)
+    assert all(u.startswith("http://127.0.0.1:") for _, u, _ in opener.requests)
+
+
+def test_uuid_mode_refuses_mixing_without_paths(tmp_path, capsys):
+    rc = main(["--reference-uuid", UA, "--uuid", UB, "--reference", str(tmp_path), "--out", str(tmp_path / "o")])
+    assert rc == 2
+    err = capsys.readouterr().err
+    assert "MODE_MIXED" in err and str(tmp_path) not in err
+    assert not (tmp_path / "o").exists()
+
+
+def test_uuid_mode_needs_reference_and_uuid(tmp_path, capsys):
+    assert main(["--reference-uuid", UA, "--out", str(tmp_path / "o")]) == 2
+    assert "MODE_INCOMPLETE" in capsys.readouterr().err
+
+
+def test_file_mode_needs_dirs(tmp_path, capsys):
+    ref = _dir(tmp_path / "ref", UA, ROWS_A)
+    assert main(["--reference", ref, "--out", str(tmp_path / "o")]) == 2
+    assert "MODE_INCOMPLETE" in capsys.readouterr().err
+
+
+def test_uuid_mode_fetch_failure_aborts_without_output(tmp_path, monkeypatch, capsys):
+    opener = _patch_api(monkeypatch, (UA, ROWS_A), (UB, ROWS_B))
+    opener.table[API_BASE + _endpoint_paths(UB)["distortion_dbfs"]] = OSError()
+    out = tmp_path / "o"
+    assert main(["--reference-uuid", UA, "--uuid", UB, "--out", str(out)]) == 1
+    err = capsys.readouterr().err
+    assert "API_UNAVAILABLE" in err
+    assert "127.0.0.1" not in err and str(tmp_path) not in err
+    assert not out.exists()
+
+
+def test_uuid_mode_rejects_invalid_port_before_any_request(tmp_path, monkeypatch):
+    opener = _patch_api(monkeypatch, (UA, ROWS_A), (UB, ROWS_B))
+    rc = main(["--reference-uuid", UA, "--uuid", UB, "--port", "0", "--out", str(tmp_path / "o")])
+    assert rc == 1
+    assert opener.requests == []
