@@ -358,7 +358,7 @@ Dieser Abschnitt ist durch den Projektleiter freigegeben. Er gehört zu Version 
 
 ### 12.2 Stufe 3c: Frequenzen mit PROFILE_INCOMPLETE im Vergleich (FREIGEGEBEN durch den Projektleiter, 28.11.2026)
 
-Freigegeben. Gehört zu Version 1.5. Umsetzung noch ausstehend.
+Freigegeben. Gehört zu Version 1.5. **Umgesetzt** in `multi.py` (`profile_incomplete_freqs`, Markdown-Zeile); Tests in `tests/test_compare_multi.py`. Die Testkonstruktion analysiert die veränderte Kurve neu, damit das Profil zur Harmonikmenge passt.
 
 **Begründung:** `PROFILE_INCOMPLETE` erscheint im Vergleich als reines Flag. Die betroffenen Frequenzen müssen in der JSON gesucht werden (Befund im Live-Test, DECISIONS.md). Die Ausgabe der Frequenzen beseitigt diesen Aufwand, ohne Werte oder Regeln zu ändern.
 

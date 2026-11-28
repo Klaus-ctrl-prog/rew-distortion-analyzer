@@ -347,3 +347,43 @@ def test_uuid_mode_output_has_no_title_and_refuses_fixtures(tmp_path, monkeypatc
     fixtures_out = tmp_path / "tests" / "fixtures" / "x"
     assert main(["--reference-uuid", UA, "--uuid", UB, "--out", str(fixtures_out)]) == 2
     assert not fixtures_out.exists()
+
+
+# --- Stufe 3c (§12.2): Frequenzen mit PROFILE_INCOMPLETE ---
+
+def _without_h3_at(curve, freq):
+    from dataclasses import replace
+    changed = []
+    for p in curve.points:
+        if p.freq_hz == freq:
+            k = max(p.harmonics_dbfs)  # H3 ist bei den Testdaten die höchste Harmonische
+            hs = {n: v for n, v in p.harmonics_dbfs.items() if n != k}
+            hp = {n: v for n, v in p.rew_harmonics_pct.items() if n != k}
+            p = replace(p, harmonics_dbfs=hs, rew_harmonics_pct=hp)
+        changed.append(p)
+    # Neu analysieren, damit das Profil der Punkte zur geänderten Harmonikmenge passt.
+    return analyze_for_comparison(replace(curve, points=tuple(changed)))
+
+
+def test_profile_incomplete_freqs_lists_point_without_h3(curves):
+    from rew_distortion.multi import profile_incomplete_freqs
+    a, b, _ = curves
+    other = _without_h3_at(b, 200.0)
+    comparison = compare_curves(a, other)
+    assert profile_incomplete_freqs(comparison) == [200.0]
+    assert build_report(a, [other])["comparisons"][0]["profile_incomplete_freqs_hz"] == [200.0]
+
+
+def test_profile_incomplete_freqs_empty_for_identical_harmonics(curves):
+    from rew_distortion.multi import profile_incomplete_freqs
+    a, b, _ = curves
+    assert profile_incomplete_freqs(compare_curves(a, b)) == []
+    assert build_report(a, [b])["comparisons"][0]["profile_incomplete_freqs_hz"] == []
+
+
+def test_markdown_shows_profile_incomplete_line(curves):
+    a, b, _ = curves
+    md_hit = to_markdown(build_report(a, [_without_h3_at(b, 200.0)]))
+    md_none = to_markdown(build_report(a, [b]))
+    assert "PROFILE_INCOMPLETE bei Frequenzen (Hz): 200" in md_hit
+    assert "PROFILE_INCOMPLETE bei Frequenzen (Hz): keine" in md_none

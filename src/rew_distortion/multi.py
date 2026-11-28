@@ -10,9 +10,10 @@ from collections.abc import Sequence
 
 from .analysis import analyze_curve
 from .band_stats import band_statistics
-from .compare import compare_curves
+from .compare import CurveComparison, compare_curves
 from .models import DistortionCurve, UserInput
 from .report import comparison_report
+from .validation.consistency import PROFILE_INCOMPLETE
 
 HINWEIS = (
     "Differenzen zwischen Messungen sind keine physikalische Aussage über die Messkette. "
@@ -28,13 +29,28 @@ def analyze_for_comparison(curve: DistortionCurve) -> DistortionCurve:
     return analyze_curve(curve.ref, curve.source, curve.points, UserInput(), NOISE_THRESHOLD_DB)
 
 
+def profile_incomplete_freqs(comparison: CurveComparison) -> list[float]:
+    """Frequenzen gemeinsamer Punkte, an denen H3 in S∩ fehlt (PROFILE_INCOMPLETE, Spezifikation §12.2). Aufsteigend, ohne Duplikate."""
+    return sorted({
+        pc.freq_hz for pc in comparison.points
+        if pc.profile is not None and PROFILE_INCOMPLETE in pc.profile.flags
+    })
+
+
 def build_report(reference: DistortionCurve, others: Sequence[DistortionCurve]) -> dict:
     """Bericht über alle Referenzvergleiche in fester Reihenfolge."""
     comparisons = [compare_curves(reference, other) for other in others]
     return {
         "reference_uuid": reference.ref.uuid,
         "hinweis": HINWEIS,
-        "comparisons": [{**comparison_report(c), "bands": band_statistics(c)} for c in comparisons],
+        "comparisons": [
+            {
+                **comparison_report(c),
+                "bands": band_statistics(c),
+                "profile_incomplete_freqs_hz": profile_incomplete_freqs(c),
+            }
+            for c in comparisons
+        ],
     }
 
 
@@ -57,6 +73,7 @@ def to_markdown(report: dict) -> str:
             "",
             f"- gemeinsame Frequenzen: {comp['n_common_freqs']}",
             f"- Flags: {', '.join(comp['flags']) or 'keine'}",
+            f"- PROFILE_INCOMPLETE bei Frequenzen (Hz): {', '.join(f'{f:g}' for f in comp['profile_incomplete_freqs_hz']) or 'keine'}",
             "",
             "| Band | n (THD) | ΔTHD Median (pp) | ΔTHD Max (pp) | Frequenz Max (Hz) | n (Hn) | ΔHn Median (dB) | ΔHn Max (dB) | Frequenz Max (Hz) |",
             "|---|---|---|---|---|---|---|---|---|",
