@@ -321,3 +321,21 @@ Alle Werte sind aus den gesicherten Rohbytes nachgerechnet: THD je Zeile mit Har
 | 1.3 (Regressionswerte) | Regressionswerte aus den gesicherten Rohbytes nachgerechnet: THD je Fixture; Hn und Noise je Fixture neu in §8.3. Alle Werte reproduziert, keine Wertänderung. §9 Nr. 9 und Nr. 10 geschlossen, Restbeobachtung zu `L+R Feb 2` bleibt OFFEN. |
 | 1.3 (Stufe 2a, Entwurf) | §3 `source_kind`, `http_status` und Zeitstempel für Datei-Quellen; §7 Stufe-2a-Festlegungen; §8.4 Testfälle für Datei-Quelle; §9 Nr. 23–24. Festlegungen in `docs/DECISIONS.md`. |
 | 1.4 (28.11.2026) | Freigegeben. Ergänzt um Stufe 2b (§7, Fehlercodes `API_UNAVAILABLE`, `API_REDIRECT_REJECTED`) und §9 Nr. 24 (Stufe 2b umgesetzt). Festlegungen in `docs/DECISIONS.md`. |
+| 1.5 (Entwurf) | §12 Stufe 3a als Entwurf ergänzt. Nicht freigegeben. |
+
+## 12. Stufe 3a: Mehrmessungs-Vergleich (ENTWURF, nicht freigegeben)
+
+**Ziel:** Reproduzierbare Vergleichsberichte für mehrere Messungen aus den vorhandenen Quellen (Dateiloader, GET-Adapter), ohne neue REW-Abfragen.
+
+**Umfang (Entwurf):**
+- Vergleich gegen eine Referenzkurve für N Messungen, je Paar mit `compare_curves` konsistent.
+- Differenzen von THD und Hn in dB je gemeinsamer Frequenz, nur aus dBFS-Werten (§5). ΔTHD auf S∩ neu berechnet.
+- Bandstatistik (Median, Maximum, Frequenz des Maximums) für Bänder 20–100, 100–500 und 500–2000 Hz. Bänder sind **OFFEN** (Festlegung durch den Projektleiter).
+- Ausgabe als JSON und Markdown; jede Zahl mit Qualitätsstatus und Hinweisen, Berichtskopf nach §6.1.
+- Kommandozeile ohne neue Abhängigkeiten.
+
+**Abgrenzung:** keine Kompression, Stepped-Daten, RTA oder IMD (§1); keine Bewertung „gut/schlecht“ und keine Grenzwerte (§1, §9 Nr. 20); keine Schreibzugriffe auf REW; keine SPL-Kennzahlen bei `NO_CALIBRATION` oder `CALIBRATION_UNCONFIRMED`; keine Grafik.
+
+**Abnahme (Entwurf):** Übereinstimmung mit `compare_curves` je Paar; Selbstvergleich ergibt Differenz 0; `GRID_MISMATCH` und `HARMONIC_SET_MISMATCH` wie in §6; Ausgabe deterministisch bis auf `fetched_at_utc`; Testpfad ohne `POST`, `PUT` oder `DELETE` und ohne Schreibzugriff auf `tests/fixtures/`.
+
+**Offen:** Bänder und Statistik; Ausgabeformat; Umfang der Mehrkurven-Logik in `compare.py` und `report.py` ist noch nicht im Detail geprüft.

@@ -1,6 +1,6 @@
 # Arbeitsregeln für dieses Repository
 
-Maßgeblich ist [docs/SPECIFICATION.md](docs/SPECIFICATION.md) (Version 1.3).
+Maßgeblich ist [docs/SPECIFICATION.md](docs/SPECIFICATION.md) (Version 1.4).
 Festlegungen und Freigaben stehen in [docs/DECISIONS.md](docs/DECISIONS.md).
 
 ## Freigaben
