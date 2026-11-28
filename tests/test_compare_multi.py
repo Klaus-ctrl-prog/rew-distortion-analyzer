@@ -163,7 +163,7 @@ def test_report_flags_harmonic_set_mismatch(curves):
     changed = []
     for p in b.points:
         if p.freq_hz == 200.0:
-            k = max(p.harmonics_dbfs)  # höchste Harmonische fehlt bei 200 Hz (Menge bleibt {2..k}), in dBFS und Prozent
+            k = max(p.harmonics_dbfs)  # höchste Harmonische fehlt bei 200 Hz; die Menge bleibt lückenlos ab 2 (sonst INVALID_DATA_LAYOUT)
             hs = {n: v for n, v in p.harmonics_dbfs.items() if n != k}
             hp = {n: v for n, v in p.rew_harmonics_pct.items() if n != k}
             p = replace(p, harmonics_dbfs=hs, rew_harmonics_pct=hp)
