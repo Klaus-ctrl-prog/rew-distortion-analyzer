@@ -86,7 +86,7 @@ Die Spezifikation ist für diese Punkte noch nicht angepasst (§3, §7, §8, §1
 
 **Stand:** Stufe 3a ist umgesetzt (siehe [SPECIFICATION.md §12](SPECIFICATION.md#12-stufe-3a-mehrmessungs-vergleich-umgesetzt-festlegungen-in-docsdecisionsmd)). Stufe 3b (UUID-Modus, §12.1) ist freigegeben und umgesetzt.
 
-**Live-Test Stufe 3b (28.11.2026, Freigabe durch den Projektleiter):** UUID-Modus gegen die lokale REW-API, ausschließlich GET auf 127.0.0.1. Drei Messungen (eine Referenz, zwei Vergleiche), Rückgabe 0. Je Vergleich 31 gemeinsame Frequenzen, in allen drei Bändern belegt. Die Messungsliste enthielt 8 Einträge; Titel und Pfade wurden nicht ausgegeben und nicht gespeichert. Beide Vergleichsberichte tragen `PROFILE_INCOMPLETE` (Definition §6: S bzw. S∩ = {2}). Die Ursache an einzelnen Punkten ist nicht untersucht.
+**Live-Test Stufe 3b (28.11.2026, Freigabe durch den Projektleiter):** UUID-Modus gegen die lokale REW-API, ausschließlich GET auf 127.0.0.1. Drei Messungen (eine Referenz, zwei Vergleiche), Rückgabe 0. Je Vergleich 31 gemeinsame Frequenzen, in allen drei Bändern belegt. Die Messungsliste enthielt 8 Einträge; Titel und Pfade wurden nicht ausgegeben und nicht gespeichert. Beide Vergleichsberichte tragen `PROFILE_INCOMPLETE` (Definition §6: S bzw. S∩ = {2}). Im Live-Lauf betrifft das 2 von 31 Punkten, beide zugleich `NOISE_LIMITED`; dieselbe Erscheinung zeigen die gespeicherten Fixture-Zeilen. Der Code arbeitet korrekt. Ursache (ABGELEITET): REW liefert an rauschbegrenzten Rändern gekürzte Zeilen. Warum REW kürzt, ist nicht belegt (OFFEN); ob Live- und Fixture-Messungen identisch sind, ist nicht abgeglichen.
 
 ## Noch nicht freigegeben
 
