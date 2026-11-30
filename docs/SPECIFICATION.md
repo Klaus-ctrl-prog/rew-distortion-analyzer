@@ -323,6 +323,7 @@ Alle Werte sind aus den gesicherten Rohbytes nachgerechnet: THD je Zeile mit Har
 | 1.4 (28.11.2026) | Freigegeben. Ergänzt um Stufe 2b (§7, Fehlercodes `API_UNAVAILABLE`, `API_REDIRECT_REJECTED`) und §9 Nr. 24 (Stufe 2b umgesetzt). Festlegungen in `docs/DECISIONS.md`. |
 | 1.5 (Entwurf) | §12 Stufe 3a als Entwurf ergänzt. Nicht freigegeben. |
 | 1.5 (Stufe 3a umgesetzt) | §12 als umgesetzt markiert: Bänder, Ausgabeformat und Kommandozeile gemäß `docs/DECISIONS.md`. Umsetzung in `band_stats.py`, `multi.py`, `compare.py`; Tests in `tests/test_compare_multi.py`. Die Version 1.5 ist noch nicht als Freigabe festgesetzt. |
+| 1.5 (Stufe 4 umgesetzt, 30.11.2026) | §13 Messketten-Prüfung (Abstandstest, FUNDAMENTAL_DIP_ARTIFACT) nach Review überarbeitet. Nicht freigegeben. |
 
 ## 12. Stufe 3a: Mehrmessungs-Vergleich (umgesetzt; Festlegungen in `docs/DECISIONS.md`)
 
@@ -374,3 +375,77 @@ Freigegeben. Gehört zu Version 1.5. **Umgesetzt** in `multi.py` (`profile_incom
 **Alternativen (nicht empfohlen):** (a) Nichts ändern, Befund bleibt in DECISIONS.md. (b) Zusätzlich die Frequenzen von `NOISE_LIMITED` ausgeben. Das ist ein größerer Umfang ohne belegten Bedarf.
 
 **Festlegung (Projektleiter):** In der Markdown-Ausgabe nur eine Zeile je Vergleich, nicht pro Band.
+
+## 13. Stufe 4: Messketten-Prüfung (Auftrag des Projektleiters „1+2 frei“, 30.11.2026; Umfang siehe unten)
+
+**Status:** umgesetzt in `chain_check.py`; unabhängiges Review 30.11.2026: CHANGES_REQUIRED, alle Befunde eingearbeitet. Gehört zu Version 1.5 (nicht freigegeben, siehe DECISIONS.md).
+
+**Ziel:** Bei der Messung zu Hause prüfen, ob der gemessene Klirr vom Lautsprecher stammt oder von der Messkette (UMIK-1), und Punkte kennzeichnen, deren relativer Klirr durch den Übertragungsweg verfälscht ist.
+
+**Messablauf (FESTLEGUNG):**
+- Ein Lautsprecher, Mikrofon auf Achse.
+- Zwei Sweeps mit **gleicher Ansteuerung**: einmal bei 1 m (fern), einmal bei 0,5 m (nah). Nicht näher als 0,5 m.
+- Höchstens 85 dB SPL am Mikrofon.
+- Ausführliche Anleitung: Spatial-Analyzer `docs/ZUSATZMESSUNGEN_ZUHAUSE.md`, Teil C. Das ist nur ein Verweis, keine gemeinsame Struktur.
+
+**Umfang (FESTLEGUNG):**
+- Nur Sweep-Distortion-Daten wie in Stufe 1 (§2, ppo = 3), keine neuen Endpunkte.
+- IMD-, RTA- und Limiter-Auswertung bleiben ausgeschlossen (§1). Diese Tests werden weiter von Hand ausgewertet.
+
+**Modul:** `chain_check.py`; Kommandozeile `python -m rew_distortion.chain_check --near DIR --far DIR --out DIR` oder `--near-uuid/--far-uuid` (nur GET).
+- Fehlerverhalten wie §12.1. Dieselbe Messung als nah und fern ergibt `SAME_MEASUREMENT` mit Rückgabe 2.
+- Ausgabe `messkette.json` und `messkette.md` ohne Titel und Pfade. Die Anzahl gemeinsamer Frequenzen wird mit ausgegeben.
+
+**Prüfung 1, FUNDAMENTAL_DIP_ARTIFACT (Hinweis):**
+- Equivalent-Input-Bezug: `EID_n(f) = Hn_dbfs(f) − fund_dbfs(n·f)`. Das Flag wird gesetzt, wenn |fund_dbfs(n·f) − fund_dbfs(f)| ≥ 6 dB. Die Schwelle ist eine FESTLEGUNG (Arbeitswert, OFFEN).
+- Das Flag markiert **jede** Übertragungsdifferenz zwischen f und n·f, nicht nur einen Raum-Dip, sondern auch Spitzen und Filterflanken. Es ist nur ein Hinweis und ändert keinen Wert (§6).
+- Gültigkeit des EID-Bezugs (ABGELEITET, mit Einschränkungen):
+  - `fund(n·f)` enthält die gesamte Kette vor der Nichtlinearität, also auch DSP-EQ, aktive Weiche und Verstärkerfrequenzgang. Der Klirr des Chassis entsteht erst danach und sieht diese Kette bei n·f nicht. Bei aktiven Systemen ist der EID-Wert deshalb um deren Frequenzgang verfälscht (Beispiel: Sub-Tiefpass 24 dB/Okt. → bis zu 24 dB).
+  - Ob REW über der Frequenz einen konstanten Stimuluspegel ausgibt, ist **OFFEN**.
+  - Ob REW die Harmonischen anders fenstert als die Grundwelle, ist **OFFEN**.
+  - Die Interpolation von `fund(n·f)` erfolgt linear in log(f) (ABGELEITET; REW-Raster §9 Nr. 18 OFFEN).
+  - Bei ppo = 3 sind schmale Dips nicht sichtbar.
+
+**Prüfung 2, Abstandstest:** Nur exakt gleiche Frequenzen, H2 und H3.
+
+Größen:
+- ΔH(x) = fund_near(x) − fund_far(x)
+- ΔHn_rel = Änderung von (Hn − fund) zwischen nah und fern
+
+Vorhersagen (ABGELEITET, schwache polynomiale Nichtlinearität, vom Review bestätigt):
+- **Lautsprecher:** ΔHn_rel = ΔH(n·f) − ΔH(f). Darunter fällt alles, dessen Klirr über den Übertragungsweg läuft: Chassis, Verstärker, DAC.
+- **Mikrofon:** ΔHn_rel = (n − 1)·ΔH(f). Der Frequenzgang der Kapsel bei n·f ist in beiden Messungen gleich und fällt heraus. Kurz vor dem Clipping steigt die Steigung über n − 1.
+- Klirr, der über einen anderen Pfad entsteht (z. B. ein Gegenstand, der im Raum rasselt), passt zu keiner der beiden Hypothesen und landet in INCONCLUSIVE.
+
+Urteil je Punkt (R = Wiederholbarkeit, Standard 1 dB, FESTLEGUNG), in dieser Reihenfolge:
+1. NO_HARMONIC: Hn fehlt in einer der Messungen (z. B. gekürzte Randzeile)
+2. OUTSIDE_RANGE: n·f liegt außerhalb des Bands (`--band`, dann womöglich ein anderer Treiber) oder außerhalb des Rasters
+3. NOISE_LIMITED: der Punkt trägt NOISE_LIMITED, oder Hn ≤ Noise
+4. NOT_DISTINGUISHABLE: |Vorhersage Lautsprecher − Vorhersage Mikrofon| ≤ 2R
+5. SPEAKER: |ΔHn_rel − Vorhersage Lautsprecher| ≤ R
+6. MIC_DISTORTION_DOMINANT: |ΔHn_rel − Vorhersage Mikrofon| ≤ R
+7. sonst INCONCLUSIVE
+
+Jeder Punkt wird als `interpolated` markiert, wenn n·f nicht exakt auf dem Raster liegt. Bei ppo = 3 betrifft das jedes H3 und auf dem ISO-Nennraster auch einzelne H2 (z. B. 2·63 = 126 Hz, Rasterpunkt 125 Hz). Unsortierte Frequenzen ergeben in der Kommandozeile `INVALID_VALUE` mit Rückgabe 1.
+
+**Gesamturteil (FESTLEGUNG):**
+- Gewertet werden nur **nicht interpolierte** Punkte mit SPEAKER, MIC oder INCONCLUSIVE.
+- **MIC_DISTORTION_DOMINANT** ab 3 Punkten und mindestens 20 % der gewerteten Punkte.
+- **SPEAKER** ab 3 Punkten und mindestens 80 % der gewerteten Punkte.
+- Sonst **INCONCLUSIVE**.
+- Begründung: Mit einem einzelnen Punkt läge die Fehlurteilsquote bei rund 35 % (Review-Abschätzung). Interpolierte Punkte könnten ein falsches MIC-Urteil erzeugen.
+
+**Gültigkeit (FESTLEGUNG):**
+- Nur in einem Frequenzbereich, in dem ein Treiber Grundwelle und Harmonische abstrahlt. Die Option `--band` prüft das für f **und** n·f.
+- Ob die Mikrofonkalibrierung die relativen Größen beeinflusst, ist OFFEN (§9 Nr. 14).
+- Keine Aussage über die absolute Messgenauigkeit (§1, §9 Nr. 20).
+
+**Tests:**
+- `tests/test_chain_check.py`: Modellkurven sowie CLI (deterministisch, ohne Netz im Dateimodus, Eingabefehler vor jeder Anfrage, keine Ausgabe unter `fixtures`).
+- `tests/test_chain_check_timedomain.py`: **unabhängig** vom Code.
+  - Sinus → Polynom → IIR-Filter (Lautsprecherfall) bzw. Sinus → Filter → Polynom (Mikrofonfall) im Zeitbereich, Pegel per DFT. Erwartet wird SPEAKER bzw. MIC.
+  - Von Hand nachgerechnete Literalfälle.
+  - NO_HARMONIC, Bandgrenze bei n·f.
+  - Interpolierte H3 und ein einzelner MIC-Punkt entscheiden das Gesamturteil nicht.
+
+Ein Live-Test gegen REW braucht eine gesonderte Freigabe.
