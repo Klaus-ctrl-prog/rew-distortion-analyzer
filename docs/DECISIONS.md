@@ -88,6 +88,15 @@ Die Spezifikation ist für diese Punkte noch nicht angepasst (§3, §7, §8, §1
 
 **Live-Test Stufe 3b (28.11.2026, Freigabe durch den Projektleiter):** UUID-Modus gegen die lokale REW-API, ausschließlich GET auf 127.0.0.1. Drei Messungen (eine Referenz, zwei Vergleiche), Rückgabe 0. Je Vergleich 31 gemeinsame Frequenzen, in allen drei Bändern belegt. Die Messungsliste enthielt 8 Einträge; Titel und Pfade wurden nicht ausgegeben und nicht gespeichert. Beide Vergleichsberichte tragen `PROFILE_INCOMPLETE` (Definition §6: S bzw. S∩ = {2}). Im Live-Lauf betrifft das 2 von 31 Punkten, beide zugleich `NOISE_LIMITED`; dieselbe Erscheinung zeigen die gespeicherten Fixture-Zeilen. Der Code arbeitet korrekt. Ursache (ABGELEITET): REW liefert an rauschbegrenzten Rändern gekürzte Zeilen. Warum REW kürzt, ist nicht belegt (OFFEN); ob Live- und Fixture-Messungen identisch sind, ist nicht abgeglichen.
 
+## Stufe 4: Messketten-Prüfung (Auftrag des Projektleiters, 30.11.2026)
+
+| Datum | Thema | Festlegung |
+|---|---|---|
+| 30.11.2026 | Umfang | Nur Sweep-Distortion-Daten (Abstandstest, FUNDAMENTAL_DIP_ARTIFACT). IMD- und Limiter-Test bleiben außerhalb (§1); Auswertung von Hand nach Spatial-Analyzer `docs/ZUSATZMESSUNGEN_ZUHAUSE.md`. |
+| 30.11.2026 | Schwellen | R = 1 dB (ersetzbar durch die gemessene Wiederholbarkeit), Dip-Schwelle 6 dB, Harmonische H2/H3. Arbeitswerte, OFFEN. |
+| 30.11.2026 | Gesamturteil | Nach Review: nur nicht interpolierte Punkte; MIC ab 3 Punkten und ≥ 20 %, SPEAKER ab 3 Punkten und ≥ 80 %, sonst INCONCLUSIVE. |
+| 30.11.2026 | Review | Unabhängiges Review (Sonnet): CHANGES_REQUIRED, 10 Befunde (Band auch für n·f, Interpolation bei H3, Einzelpunkt-Urteil, EID-Einschränkungen, NO_HARMONIC, Monotonie, leere/gleiche Kurven, Band-Grenzen, tautologische Tests, Kennzeichnung). Alle eingearbeitet; unabhängiger Zeitbereichstest ergänzt. |
+
 ## Noch nicht freigegeben
 
 Stand nach Stufe 3b (Festlegungen aus den Dokumenten, keine neuen Freigaben):
