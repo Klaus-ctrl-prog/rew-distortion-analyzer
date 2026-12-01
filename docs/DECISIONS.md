@@ -99,9 +99,11 @@ Die Spezifikation ist für diese Punkte noch nicht angepasst (§3, §7, §8, §1
 
 ## Noch nicht freigegeben
 
-Stand nach Stufe 3b (Festlegungen aus den Dokumenten, keine neuen Freigaben):
+Stand nach Stufe 4 (01.12.2026; Festlegungen aus den Dokumenten, keine neuen Freigaben):
 
-- Weitere Teile von Stufe 3 über 3a und 3b hinaus (README: "nicht spezifiziert").
+- Weitere Stufen über Stufe 4 hinaus (nicht spezifiziert), insbesondere das QC-Gate „Messkette dominiert“ (erst nach der Heimmessung).
+- Live-Tests von Stufe 3b und Stufe 4 gegen REW (gesonderte Freigabe).
+- Arbeitswerte von Stufe 4 (z. B. 6-dB-Schwelle für `FUNDAMENTAL_DIP_ARTIFACT`) bleiben OFFEN bis zur Messung.
 - Offene Punkte aus [SPECIFICATION.md §9](SPECIFICATION.md#9-risiken-und-offene-punkte), insbesondere Nr. 20 (absolute Messgenauigkeit) und Nr. 23.
 - Freigabe der Version 1.5 durch den Projektleiter.
 
