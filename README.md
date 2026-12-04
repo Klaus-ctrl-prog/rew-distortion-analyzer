@@ -14,6 +14,26 @@ Noise, Harmonischenprofil) aus der REST-API von Room EQ Wizard (REW).
 >
 > **Hinweis:** Noch nicht mit echten Messdaten fachlich validiert (geplant ab April 2027). Ergebnisse bis dahin nur als Orientierung verwenden.
 
+## English summary
+
+Standalone tool that evaluates distortion measurements from
+[Room EQ Wizard (REW)](https://www.roomeqwizard.com/): THD, harmonics H2–H9, harmonic profile,
+noise and fundamental level over frequency. It reads exported measurement files or talks to the
+local REW API (read-only, `GET` on 127.0.0.1 only). No runtime dependencies (Python 3.12+,
+standard library only).
+
+- **Quality rating and comparison** of several measurements: `python -m rew_distortion.compare`
+- **Measurement-chain check** (near/far distance test, flags e.g. `FUNDAMENTAL_DIP_ARTIFACT`):
+  `python -m rew_distortion.chain_check --near DIR --far DIR --out DIR`
+- **Live check** of measurements in a running REW: `python -m rew_distortion.live_check --uuid UUID --out DIR`
+
+Install: `python -m pip install git+https://github.com/Klaus-ctrl-prog/rew-distortion-analyzer`
+
+Scope: only `THD vs frequency with stimulus sine sweep` measurements; no IMD, compression,
+stepped or RTA data. Tests prove correct interpretation of REW data, not absolute measurement
+accuracy. **Not yet validated against real measurements** (planned from April 2027).
+Documentation and specification are in German. MIT licensed.
+
 ## Umfang (Stufe 1)
 
 - THD, Harmonische H2–H9, Harmonischenprofil, Noise und Fundamentalpegel über der Frequenz
