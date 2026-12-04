@@ -105,13 +105,14 @@ Die Spezifikation ist für diese Punkte noch nicht angepasst (§3, §7, §8, §1
 | 04.12.2026 | Lint | PR #5: acht ungenutzte Test-Importe entfernt, `ruff.toml` (E/F/W, E501 aus). Details: [WARTUNG_20261204.md](WARTUNG_20261204.md). |
 | 04.12.2026 | Paket | `pyproject.toml` (setuptools, `src`-Layout, keine Laufzeit-Abhängigkeiten); CI installiert mit `pip install -e .`, prüft Ruff und den Start von `chain_check` außerhalb von `src/`. `tests/conftest.py` bleibt, damit Tests auch ohne Installation laufen. |
 | 04.12.2026 | Tests | `chain_check.main()`: UUID-Modus über Mock-Opener (gleiches Ergebnis wie Dateimodus, nur GET auf 127.0.0.1), Abruffehler, gleiche UUID, Portbereich, unvollständiger UUID-Modus, gleiche Messung nach dem Laden, Speicherfehler (Ausgabe ist Datei, Zieldatei ist Verzeichnis), `INVALID_VALUE`; Fehlermeldungen ohne Pfade. Zeilenabdeckung `chain_check.py` 96 %. |
+| 04.12.2026 | Live-Test | Freigabe durch den Nutzer („REW ist auf“, Datei in REW geöffnet). REW 5.40 Beta 154, API 0.9.9, nur GET auf 127.0.0.1, Start außerhalb von `src/` über `PYTHONPATH`, Ausgabe außerhalb des Repositorys. `compare` (1 Referenz, 2 Vergleiche): Rückgabe 0, je 31 gemeinsame Frequenzen, 3 Bänder. `chain_check` mit zwei beliebigen Messungen derselben Datei (kein echtes Nah/Fern-Paar, nur Technik): Rückgabe 0, 31 gemeinsame Frequenzen, Gesamturteil INCONCLUSIVE (fachlich ohne Aussage). Gleiche UUID in Großbuchstaben: `UUID_FORMAT` (Rückgabe 2) vor jeder Anfrage. Berichte ohne Pfade und ohne Host. BESTÄTIGT: UUID-Modus von Stufe 3b und 4 läuft gegen echtes REW. OFFEN: fachlicher Test von Stufe 4 mit echter Nah/Fern-Messung (Heimmessung). Ein Test aus PR #6 prüfte Groß-/Kleinschreibung nur scheinbar (UUID ohne Buchstaben); ersetzt durch einen Test auf `UUID_FORMAT`. |
 
 ## Noch nicht freigegeben
 
 Stand nach Stufe 4 (01.12.2026; Festlegungen aus den Dokumenten, keine neuen Freigaben):
 
 - Weitere Stufen über Stufe 4 hinaus (nicht spezifiziert), insbesondere das QC-Gate „Messkette dominiert“ (erst nach der Heimmessung).
-- Live-Tests von Stufe 3b und Stufe 4 gegen REW (gesonderte Freigabe).
+- Fachlicher Live-Test von Stufe 4 mit echter Nah/Fern-Messung (technischer UUID-Lauf gegen REW am 04.12.2026 erfolgreich).
 - Arbeitswerte von Stufe 4 (z. B. 6-dB-Schwelle für `FUNDAMENTAL_DIP_ARTIFACT`) bleiben OFFEN bis zur Messung.
 - Offene Punkte aus [SPECIFICATION.md §9](SPECIFICATION.md#9-risiken-und-offene-punkte), insbesondere Nr. 20 (absolute Messgenauigkeit) und Nr. 23.
 - Freigabe der Version 1.5 durch den Projektleiter.

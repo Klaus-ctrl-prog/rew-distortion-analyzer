@@ -8,8 +8,8 @@ Noise, Harmonischenprofil) aus der REST-API von Room EQ Wizard (REW).
 > lokale REW-API), Stufe 3c (Frequenzen mit `PROFILE_INCOMPLETE`) und Stufe 4 (Messketten-Prüfung:
 > Abstandstest nah/fern und `FUNDAMENTAL_DIP_ARTIFACT`). Freigegeben ist die
 > [Spezifikation 1.4](docs/SPECIFICATION.md) (28.11.2026). Die Stufen 3a bis 4 stehen in §12 bis §13
-> und gehören zur noch nicht freigegebenen Version 1.5. Ein Live-Test von Stufe 3b und Stufe 4
-> gegen REW steht aus. Tests: 443 bestanden, Ruff ohne Befunde (CI Ubuntu und Windows).
+> und gehören zur noch nicht freigegebenen Version 1.5. Der UUID-Modus von Stufe 3b und 4
+> lief am 04.12.2026 technisch gegen REW; der fachliche Test von Stufe 4 (echtes Nah/Fern-Paar) steht aus. Tests: 444 bestanden, Ruff ohne Befunde (CI Ubuntu und Windows).
 
 ## Umfang (Stufe 1)
 
