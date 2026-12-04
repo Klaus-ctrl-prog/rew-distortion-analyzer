@@ -10,7 +10,7 @@ Noise, Harmonischenprofil) aus der REST-API von Room EQ Wizard (REW).
 > Messketten-Momentaufnahme). Freigegeben ist die
 > [Spezifikation 1.4](docs/SPECIFICATION.md) (28.11.2026). Die Stufen 3a bis 4 und 3d stehen in §12 bis §14
 > und gehören zur noch nicht freigegebenen Version 1.5. Der UUID-Modus von Stufe 3b und 4
-> lief am 04.12.2026 technisch gegen REW; der fachliche Test von Stufe 4 (echtes Nah/Fern-Paar) steht aus. Tests: 499 bestanden, Ruff ohne Befunde (CI Ubuntu und Windows).
+> lief am 04.12.2026 technisch gegen REW; der fachliche Test von Stufe 4 (echtes Nah/Fern-Paar) steht aus. Tests: 500 bestanden, Ruff ohne Befunde (CI Ubuntu und Windows).
 >
 > **Hinweis:** Noch nicht mit echten Messdaten fachlich validiert (geplant ab April 2027). Ergebnisse bis dahin nur als Orientierung verwenden.
 

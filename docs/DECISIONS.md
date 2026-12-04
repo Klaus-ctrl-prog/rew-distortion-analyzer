@@ -144,5 +144,7 @@ Ohne neue Messungen, nur die gespeicherten Fixtures (Stand 28.11.2026). Kein Bef
 
 **`REW_PRE_540` (04.12.2026, Auftrag des Projektleiters „1“):** Hinweis auf Messungsebene für Messungen, deren `rew_version` nicht als 5.40 oder neuer belegt ist, Spezifikation §14.3. Erledigt damit den Punkt „alte Messungen markieren“ aus Issue #2 für Sweep-Daten. Für die Stepped-, ENOB- und IMD-Korrekturen aus 5.40 gibt es bewusst keinen Hinweis, weil das Werkzeug diese Daten nicht auswertet. 12 neue Tests, insgesamt 499.
 
+**`REW_VERSION_UNKNOWN` (04.12.2026, Projektleiter nach externer Prüfung):** Fehlende oder unbekannte `rew_version` meldet jetzt einen eigenen Hinweis statt `REW_PRE_540`. Grund: „Version unbekannt“ ist nicht „älter als 5.40“. Fail-closed bleibt: In beiden Fällen gilt 5.40 als nicht belegt, gesperrt wird nichts.
+
 **REW-Option „Output level an den Messnamen anhängen“ (04.12.2026):** Vom Nutzer in REW eingeschaltet (BESTÄTIGT durch den Nutzer; per API nicht abfragbar). Sie wirkt nur auf neue Messungen. Das genaue Format des Namenszusatzes ist **OFFEN**, bis eine erste Messung damit vorliegt. Erst dann wird ein Auslesen des Pegels aus dem Titel festgelegt. Bis dahin bleibt die Identität ausschließlich die `uuid`, und der Titel dient nur der Anzeige.
 

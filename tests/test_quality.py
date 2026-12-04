@@ -128,25 +128,26 @@ def test_apply_flags_keeps_values():
 # --- REW_PRE_540 (Spezifikation §14.3, Version 1.5) ---------------------------------------
 
 
-@pytest.mark.parametrize("version,pre", [
-    ("V5.20.13", True),
-    ("V5.39", True),
-    ("V4.99.1", True),
-    ("V5.40 beta 115", False),
-    ("5.40 Beta 154", False),
-    ("V5.40", False),
-    ("V5.41.2", False),
-    ("V6.0", False),
-    ("", True),
-    ("REW neu", True),
-    ("V5.40 beta 115 extra", True),
+@pytest.mark.parametrize("version,expected", [
+    ("V5.20.13", "pre"),
+    ("V5.39", "pre"),
+    ("V4.99.1", "pre"),
+    ("V5.40 beta 115", None),
+    ("5.40 Beta 154", None),
+    ("V5.40", None),
+    ("V5.41.2", None),
+    ("V6.0", None),
+    ("", "unknown"),
+    ("REW neu", "unknown"),
+    ("V5.40 beta 115 extra", "unknown"),
 ])
-def test_rew_pre_540_flag(version, pre):
-    from rew_distortion.quality.rules import REW_PRE_540, rew_version_at_least_540
+def test_rew_version_flags(version, expected):
+    from rew_distortion.quality.rules import REW_PRE_540, REW_VERSION_UNKNOWN, rew_version_at_least_540
 
-    assert rew_version_at_least_540(version) is (not pre)
+    assert rew_version_at_least_540(version) is (expected is None)
     flags = measurement_flags(make_source(rew_version=version), UserInput(spl_calibration_confirmed=True))
-    assert (REW_PRE_540 in flags) is pre
+    assert (REW_PRE_540 in flags) is (expected == "pre")
+    assert (REW_VERSION_UNKNOWN in flags) is (expected == "unknown")
     assert spl_output_allowed(flags) is True  # nur Hinweis, sperrt keine SPL-Ausgabe
 
 
@@ -155,3 +156,11 @@ def test_rew_pre_540_non_string_is_not_proven():
 
     assert rew_version_at_least_540(None) is False
     assert rew_version_at_least_540(5.4) is False
+
+
+def test_rew_version_unknown_for_missing_version():
+    from rew_distortion.quality.rules import REW_PRE_540, REW_VERSION_UNKNOWN
+
+    flags = measurement_flags(make_source(rew_version=None), UserInput(spl_calibration_confirmed=True))
+    assert REW_VERSION_UNKNOWN in flags
+    assert REW_PRE_540 not in flags

@@ -31,6 +31,7 @@ NO_CALIBRATION = "NO_CALIBRATION"
 CALIBRATION_UNCONFIRMED = "CALIBRATION_UNCONFIRMED"
 PPO_UNVERIFIED = "PPO_UNVERIFIED"
 REW_PRE_540 = "REW_PRE_540"
+REW_VERSION_UNKNOWN = "REW_VERSION_UNKNOWN"
 DUPLICATE_TITLE = "DUPLICATE_TITLE"
 # Vergleichsebene
 GRID_MISMATCH = "GRID_MISMATCH"
@@ -78,10 +79,16 @@ def point_flags(point: DistortionPoint, noise_threshold_db: float) -> tuple[str,
 _REW_VERSION = re.compile(r"V?(\d+)\.(\d+)(?:\.\d+)?(?: (?:beta|Beta) \d+)?")
 
 
+def rew_version_major_minor(rew_version: object) -> tuple[int, int] | None:
+    """(Major, Minor) bei belegter Schreibweise, sonst None (fehlend oder unbekannt)."""
+    m = _REW_VERSION.fullmatch(rew_version) if isinstance(rew_version, str) else None
+    return None if m is None else (int(m.group(1)), int(m.group(2)))
+
+
 def rew_version_at_least_540(rew_version: object) -> bool:
     """True nur bei erkennbarer Version ≥ 5.40. Unbekannte Schreibweise gilt als nicht belegt (fail-closed)."""
-    m = _REW_VERSION.fullmatch(rew_version) if isinstance(rew_version, str) else None
-    return m is not None and (int(m.group(1)), int(m.group(2))) >= (5, 40)
+    version = rew_version_major_minor(rew_version)
+    return version is not None and version >= (5, 40)
 
 
 def measurement_flags(source: SourceInfo, user_input: UserInput) -> tuple[str, ...]:
@@ -90,7 +97,9 @@ def measurement_flags(source: SourceInfo, user_input: UserInput) -> tuple[str, .
     NO_CALIBRATION: mic_cal_path fehlt oder ist „No cal file“, oder spl_offset_db fehlt bzw. ist nicht endlich.
     CALIBRATION_UNCONFIRMED: kein NO_CALIBRATION, aber spl_calibration_confirmed ist false.
     PPO_UNVERIFIED: Abfrage mit ppo ≠ 3.
-    REW_PRE_540: rew_version ist nicht als 5.40 oder neuer belegt (§14.3, Version 1.5).
+    REW_PRE_540: rew_version ist erkennbar älter als 5.40 (§14.3, Version 1.5).
+    REW_VERSION_UNKNOWN: rew_version fehlt oder hat eine unbekannte Schreibweise; 5.40 ist dann
+    nicht belegt (fail-closed, gleiche Wirkung wie REW_PRE_540, aber ehrlich benannt).
     """
     flags: list[str] = []
     offset = source.spl_offset_db
@@ -100,7 +109,10 @@ def measurement_flags(source: SourceInfo, user_input: UserInput) -> tuple[str, .
         flags.append(CALIBRATION_UNCONFIRMED)
     if source.ppo != 3:
         flags.append(PPO_UNVERIFIED)
-    if not rew_version_at_least_540(source.rew_version):
+    version = rew_version_major_minor(source.rew_version)
+    if version is None:
+        flags.append(REW_VERSION_UNKNOWN)
+    elif version < (5, 40):
         flags.append(REW_PRE_540)
     return tuple(flags)
 
@@ -140,6 +152,7 @@ __all__ = [
     "CALIBRATION_UNCONFIRMED",
     "PPO_UNVERIFIED",
     "REW_PRE_540",
+    "REW_VERSION_UNKNOWN",
     "DUPLICATE_TITLE",
     "GRID_MISMATCH",
     "VERSION_MIX",
