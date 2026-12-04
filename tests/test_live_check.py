@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from datetime import datetime, timedelta
 
 import pytest
 from rew_distortion import live_check as lc
@@ -160,6 +161,10 @@ def test_cli_end_to_end(tmp_path, monkeypatch):
     report = json.loads((tmp_path / "live_check.json").read_text(encoding="utf-8"))
     assert report["measurements"][0]["inconsistent_points"] == 0
     assert report["settings"]["flags"] == [lc.SETTINGS_AT_QUERY_TIME]
+    assert report["settings"]["linked_uuids"] == [U]
+    started = datetime.fromisoformat(report["query_started_utc"])
+    finished = datetime.fromisoformat(report["query_finished_utc"])
+    assert started.utcoffset() == timedelta(0) and started <= finished
 
 
 def test_cli_api_unavailable(tmp_path, monkeypatch, capsys):
@@ -224,3 +229,11 @@ def test_crosscheck_maps_columns_by_harmonic_number():
     pts = lc.dbr_crosscheck(curve, _dbr(rows))["points"]
     assert pts[0]["flags"] == []  # H2 −35, H3 −45 an der richtigen Spalte
     assert lc.REW_HARMONIC_DBR_INCONSISTENT in pts[1]["flags"]  # H2/H3 vertauscht
+
+
+def test_cli_settings_only_has_empty_link(tmp_path, monkeypatch):
+    monkeypatch.setattr(lc, "_default_opener", lambda: FakeOpener(_settings_table()))
+    assert lc.main(["--settings", "--out", str(tmp_path)]) == 0
+    report = json.loads((tmp_path / "live_check.json").read_text(encoding="utf-8"))
+    assert report["settings"]["linked_uuids"] == []
+    assert "query_started_utc" in report and "query_finished_utc" in report

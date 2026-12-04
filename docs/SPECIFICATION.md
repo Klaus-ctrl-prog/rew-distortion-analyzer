@@ -327,6 +327,7 @@ Alle Werte sind aus den gesicherten Rohbytes nachgerechnet: THD je Zeile mit Har
 | 1.5 (Stufe 3a umgesetzt) | §12 als umgesetzt markiert: Bänder, Ausgabeformat und Kommandozeile gemäß `docs/DECISIONS.md`. Umsetzung in `band_stats.py`, `multi.py`, `compare.py`; Tests in `tests/test_compare_multi.py`. Die Version 1.5 ist noch nicht als Freigabe festgesetzt. |
 | 1.5 (Stufe 4 umgesetzt, 30.11.2026) | §13 Messketten-Prüfung (Abstandstest, FUNDAMENTAL_DIP_ARTIFACT) nach Review überarbeitet. Nicht freigegeben. |
 | 1.5 (`REW_PRE_540`, 04.12.2026) | §14.3 Hinweis für Messungen vor REW 5.40, Messungsebene (§6). Nicht freigegeben. |
+| 1.5 (Provenienz `live_check`, 04.12.2026) | §14.2: Abfragezeiten in UTC und `linked_uuids`; §13: R aus der Wiederholmessung statt Ersatzwert. Nicht freigegeben. |
 | 1.5 (`REW_VERSION_UNKNOWN`, 04.12.2026) | §6/§14.3: unbekannte oder fehlende Version wird nicht mehr als `REW_PRE_540` gemeldet, sondern als eigener Hinweis `REW_VERSION_UNKNOWN`. Nicht freigegeben. |
 | 1.5 (Stufe 3d umgesetzt, 04.12.2026) | §14 Live-Zusatzprüfung (dBr-Gegenprobe, Messketten-Momentaufnahme). Parser: `unit=dBr` mit Zeilen zu 3 bzw. 5–12 Werten. Nicht freigegeben. |
 
@@ -423,6 +424,9 @@ Vorhersagen (ABGELEITET, schwache polynomiale Nichtlinearität, vom Review best�
 - Klirr, der über einen anderen Pfad entsteht (z. B. ein Gegenstand, der im Raum rasselt), passt zu keiner der beiden Hypothesen und landet in INCONCLUSIVE.
 
 Urteil je Punkt (R = Wiederholbarkeit, Standard 1 dB, FESTLEGUNG), in dieser Reihenfolge:
+
+> **R aus der Wiederholung (FESTLEGUNG, 04.12.2026):** Der Standard 1 dB ist nur ein Ersatzwert. Für den echten Abstandstest wird R aus der Wiederholmessung bestimmt (`MK_1m_A` gegen `MK_1m_B`, gleicher Aufbau): größter Wert „ΔHn Max (dB)“ aus `python -m rew_distortion.compare` in den Bändern zwischen 300 Hz und 2 kHz, übergeben als `--repeatability-db`. Ob R und die Dip-Schwelle 6 dB taugen, ist **OFFEN** und wird erst an echten Wiederhol- und Abstandsmessungen beurteilt (ab April 2027).
+
 1. NO_HARMONIC: Hn fehlt in einer der Messungen (z. B. gekürzte Randzeile)
 2. OUTSIDE_RANGE: n·f liegt außerhalb des Bands (`--band`, dann womöglich ein anderer Treiber) oder außerhalb des Rasters
 3. NOISE_LIMITED: der Punkt trägt NOISE_LIMITED, oder Hn ≤ Noise
@@ -470,6 +474,7 @@ Modul `live_check.py`, Kommandozeile `python -m rew_distortion.live_check`. Nur 
 - Whitelist: Polynom-Koeffizienten und -Phasen je Schlüssel mit `neutral`, Full-Scale-Spannung (nur Einheit `V`), `dBFSAt94dBSPL`, `fullScaleSineVrms`, C-Bewertung und getrennte Kalibrierung je Eingang (nur echte Wahrheitswerte, sonst leer) sowie `cal_file_set` (nur ja/nein). Ist die Kalibrierung je Eingang getrennt oder unbekannt, werden die Kalibrierwerte nicht ausgewertet (`cal_not_evaluated`). Kalibrierpfade und Gerätenamen werden nie ausgegeben.
 - Flags: `SETTINGS_AT_QUERY_TIME` immer, denn das sind die aktuellen REW-Einstellungen, keine Eigenschaften einer Messung. `POLYNOMIAL_ACTIVE`, wenn ein Polynom nicht neutral ist (neutral: erster Koeffizient 1, weitere 0, alle Phasen 0).
 - Für eine Messung gelten die Werte nur, wenn sie unmittelbar bei der Messung abgefragt wurden (**FESTLEGUNG**). Ob REW diese Werte je Messung speichert, ist **OFFEN**.
+- Provenienz (seit 04.12.2026): Der Bericht trägt `query_started_utc` und `query_finished_utc` (UTC, ISO 8601), die Momentaufnahme `linked_uuids` (die mit `--uuid` im selben Lauf abgefragten Messungen; leer ohne `--uuid`). Das belegt **Abfragezeit und gemeinsamen Lauf**, nicht den Messzeitpunkt und nicht, dass die Einstellungen beim Sweep galten (ABGELEITET nur, wenn der Lauf direkt nach dem Sweep ohne Einstellungsänderung erfolgte).
 
 **14.3 Messungen vor REW 5.40** (`REW_PRE_540`, Messungsebene, nur Hinweis).
 - Grundlage sind die Release Notes von REW 5.40 (Issue #2): Die Sweep-Verzerrung nutzt seither frequenzabhängige Fenster für den Rauschboden. Klirr- und Noise-Werte vor und nach 5.40 sind deshalb vor allem im Hochton nicht direkt vergleichbar (ABGELEITET aus den Release Notes, nicht selbst gemessen).

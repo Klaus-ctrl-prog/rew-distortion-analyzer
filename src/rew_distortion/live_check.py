@@ -21,6 +21,7 @@ import json
 import math
 import re
 from collections.abc import Mapping
+from datetime import datetime, timezone
 
 from .exceptions import InvalidDataLayoutError, InvalidValueError, UnitMismatchError
 from .models import DistortionCurve
@@ -220,6 +221,11 @@ def fetch_chain_settings(*, port: int = DEFAULT_PORT, opener=None) -> dict:
 _FORBIDDEN_OUT_PARTS = frozenset({"fixtures"})
 
 
+def _utc_now() -> str:
+    """Abfragezeit in UTC (ISO 8601, Sekunden). Belegt die Abfrage, nicht den Messzeitpunkt."""
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
 def main(argv: list[str] | None = None) -> int:
     """Kommandozeile: ``--uuid`` (mehrfach) und/oder ``--settings``; nur GET auf 127.0.0.1."""
     import argparse
@@ -257,7 +263,7 @@ def main(argv: list[str] | None = None) -> int:
         print("Fehler: Ausgabe unter fixtures ist nicht zulässig", file=sys.stderr)
         return 2
 
-    report: dict = {"measurements": []}
+    report: dict = {"query_started_utc": _utc_now(), "measurements": []}
     try:
         for u in args.uuid:
             curve = fetch_measurement(u, port=args.port)
@@ -267,6 +273,8 @@ def main(argv: list[str] | None = None) -> int:
             report["measurements"].append(check)
         if args.settings:
             report["settings"] = fetch_chain_settings(port=args.port)
+            # Verknüpfung (§14.2): dieselbe Abfrage wie diese Messungen, nicht der Messzeitpunkt.
+            report["settings"]["linked_uuids"] = list(args.uuid)
     except RewDistortionError as exc:
         print(f"Fehler: {exc.code}", file=sys.stderr)
         return 1
@@ -274,6 +282,7 @@ def main(argv: list[str] | None = None) -> int:
         print("Fehler: INVALID_VALUE", file=sys.stderr)
         return 1
 
+    report["query_finished_utc"] = _utc_now()
     os.makedirs(args.out, exist_ok=True)
     with open(os.path.join(args.out, "live_check.json"), "w", encoding="utf-8", newline="\n") as fh:
         json.dump(report, fh, ensure_ascii=False, indent=2)
