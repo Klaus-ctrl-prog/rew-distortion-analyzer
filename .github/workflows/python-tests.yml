@@ -33,10 +33,15 @@ jobs:
         with:
           python-version: "3.12"
 
-      # Nur pytest: Paket und Tests nutzen sonst ausschliesslich die
-      # Standardbibliothek; tests/conftest.py stellt src/ bereit.
-      - name: Install pytest
-        run: python -m pip install pytest
+      # Paket ohne Laufzeit-Abhaengigkeiten; nur Werkzeuge fuer Test und Lint.
+      - name: Install package and tools
+        run: python -m pip install -e . pytest ruff
+
+      - name: Lint (Ruff)
+        run: ruff check .
+
+      - name: CLI startet ausserhalb von src/
+        run: python -m rew_distortion.chain_check --help
 
       - name: Run test suite
         run: python -m pytest -q -p no:cacheprovider -rs

@@ -9,7 +9,7 @@ Noise, Harmonischenprofil) aus der REST-API von Room EQ Wizard (REW).
 > Abstandstest nah/fern und `FUNDAMENTAL_DIP_ARTIFACT`). Freigegeben ist die
 > [Spezifikation 1.4](docs/SPECIFICATION.md) (28.11.2026). Die Stufen 3a bis 4 stehen in §12 bis §13
 > und gehören zur noch nicht freigegebenen Version 1.5. Ein Live-Test von Stufe 3b und Stufe 4
-> gegen REW steht aus. Tests: 434 bestanden (CI Ubuntu und Windows).
+> gegen REW steht aus. Tests: 443 bestanden, Ruff ohne Befunde (CI Ubuntu und Windows).
 
 ## Umfang (Stufe 1)
 
@@ -25,6 +25,9 @@ schreibende API-Aufrufe und Subscriptions. Details: [Spezifikation §1](docs/SPE
 REW-Daten, nicht die absolute physikalische Messgenauigkeit.
 
 ## Kommandozeile
+
+Installation (ohne Laufzeit-Abhängigkeiten): `python -m pip install -e .` im Repository-Wurzelverzeichnis;
+danach starten die Module aus jedem Verzeichnis, nicht nur aus `src/`.
 
 - Vergleich mehrerer Messungen (Stufe 3): `python -m rew_distortion.compare` – Messungsverzeichnisse
   oder REW-UUIDs (nur `GET` auf 127.0.0.1); Ausgabe JSON und Markdown.

@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rew-distortion"
+version = "0.1.0"
+description = "Auswertung von REW-Verzerrungsmessungen (nur lesend, GET-only REW-API)"
+readme = "README.md"
+requires-python = ">=3.12"
+# Bewusst keine Laufzeit-Abhaengigkeiten: nur Standardbibliothek.
+dependencies = []
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
