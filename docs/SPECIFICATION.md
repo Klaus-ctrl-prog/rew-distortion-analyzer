@@ -324,6 +324,7 @@ Alle Werte sind aus den gesicherten Rohbytes nachgerechnet: THD je Zeile mit Har
 | 1.5 (Entwurf) | §12 Stufe 3a als Entwurf ergänzt. Nicht freigegeben. |
 | 1.5 (Stufe 3a umgesetzt) | §12 als umgesetzt markiert: Bänder, Ausgabeformat und Kommandozeile gemäß `docs/DECISIONS.md`. Umsetzung in `band_stats.py`, `multi.py`, `compare.py`; Tests in `tests/test_compare_multi.py`. Die Version 1.5 ist noch nicht als Freigabe festgesetzt. |
 | 1.5 (Stufe 4 umgesetzt, 30.11.2026) | §13 Messketten-Prüfung (Abstandstest, FUNDAMENTAL_DIP_ARTIFACT) nach Review überarbeitet. Nicht freigegeben. |
+| 1.5 (Stufe 3d umgesetzt, 04.12.2026) | §14 Live-Zusatzprüfung (dBr-Gegenprobe, Messketten-Momentaufnahme). Parser: `unit=dBr` mit Zeilen zu 3 bzw. 5–12 Werten. Nicht freigegeben. |
 
 ## 12. Stufe 3a: Mehrmessungs-Vergleich (umgesetzt; Festlegungen in `docs/DECISIONS.md`)
 
@@ -449,3 +450,18 @@ Jeder Punkt wird als `interpolated` markiert, wenn n·f nicht exakt auf dem Rast
   - Interpolierte H3 und ein einzelner MIC-Punkt entscheiden das Gesamturteil nicht.
 
 Ein Live-Test gegen REW braucht eine gesonderte Freigabe.
+
+## 14. Stufe 3d: Live-Zusatzprüfung (Auftrag des Projektleiters, 04.12.2026; Version 1.5, nicht freigegeben)
+
+Modul `live_check.py`, Kommandozeile `python -m rew_distortion.live_check`. Nur `GET` auf 127.0.0.1, gleicher Opener, Timeout und Größengrenze wie Stufe 2b. Der Ablauf von Stufe 1 bis 4 bleibt unverändert. Die fünf Rollen und `SourceInfo` werden nicht erweitert.
+
+**14.1 dBr-Gegenprobe.** Abfrage `GET /measurements/{uuid}/distortion?unit=dBr&ppo=3`.
+- Kopfzeile: `Freq (Hz)`, `Fundamental (dB)`, `THD (dBr)`, `Noise (dBr)`, `H2 (dBr)` … `H9 (dBr)` (BESTÄTIGT, live 04.12.2026).
+- Zeilen ohne Harmonische haben nur 3 Werte `[freq, fund, noise]`, weil REW dann keine THD in dB liefert (BESTÄTIGT, live). Eine Zeile mit 4 Werten ist bei dBr `INVALID_DATA_LAYOUT`.
+- Der Vergleich nutzt die eigenen relativen Werte aus der dBFS-Abfrage: THD `10·log10(Σ 10^(Hn/10)) − Fundamental`, jede Harmonische `Hn − Fundamental`, Noise `Noise − Fundamental`. Frequenzen, Zeilenzahl und Harmonischenzahl müssen exakt passen, sonst `UNIT_MISMATCH`.
+- Flags je Punkt: `REW_THD_DBR_INCONSISTENT`, `REW_HARMONIC_DBR_INCONSISTENT`, `REW_NOISE_DBR_INCONSISTENT` (nur Hinweis). Toleranz 0,05 dB = **FESTLEGUNG** (Arbeitswert). Beobachtet wurde höchstens 0,001 dB, auch bei Messungen mit falscher dBFS-THD-Spalte (§9 Nr. 1).
+
+**14.2 Messketten-Momentaufnahme** (`--settings`). Abfragen: `/audio/input-distortion-compensation-polynomial`, `/audio/output-distortion-compensation-polynomial`, `/generator/full-scale-vrms`, `/audio/input-cal`.
+- Whitelist: Polynom-Koeffizienten und -Phasen je Schlüssel mit `neutral`, Full-Scale-Spannung (nur Einheit `V`), `dBFSAt94dBSPL`, `fullScaleSineVrms`, C-Bewertung, getrennte Kalibrierung je Eingang und `cal_file_set` (nur ja/nein). Kalibrierpfade und Gerätenamen werden nie ausgegeben.
+- Flags: `SETTINGS_AT_QUERY_TIME` immer, denn das sind die aktuellen REW-Einstellungen, keine Eigenschaften einer Messung. `POLYNOMIAL_ACTIVE`, wenn ein Polynom nicht neutral ist (neutral: erster Koeffizient 1, weitere 0, alle Phasen 0).
+- Für eine Messung gelten die Werte nur, wenn sie unmittelbar bei der Messung abgefragt wurden (**FESTLEGUNG**). Ob REW diese Werte je Messung speichert, ist **OFFEN**.

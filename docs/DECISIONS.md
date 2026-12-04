@@ -139,3 +139,6 @@ Ohne neue Messungen, nur die gespeicherten Fixtures (Stand 28.11.2026). Kein Bef
 - **Ableitung (ABGELEITET aus 2 kontrollierten Eingriffen):** Die dBFS-THD-Spalte liefert so lange einen veralteten oder nicht initialisierten Wert, bis die Messung in REW einmal ausgewählt wurde. Die Anzeigeeinstellung ist dafür nicht nötig. Die Prüfung vom 28.11.2026 war vermutlich überlagert: Beim Umstellen und Ansehen werden die Messungen ausgewählt.
 - **Folge für das Werkzeug:** Die eigene THD bleibt maßgeblich. `REW_THD_DBFS_INCONSISTENT` bleibt der richtige Schutz. Als unabhängige Gegenprobe eignet sich `unit=dBr`, sie ist nicht vom Auswahlzustand abhängig.
 - **Nicht geprüft:** Ob das Auswählen auch Harmonische oder Noise in dBFS verändert, und ob neue Messungen unter REW 5.40 betroffen sind.
+
+**Stufe 3d umgesetzt (04.12.2026, Auftrag des Projektleiters „go“):** `live_check.py` mit dBr-Gegenprobe und Messketten-Momentaufnahme, Spezifikation §14. Live-Lauf gegen REW 5.40 Beta 154 (nur GET): `mt li` (zuvor ausgewählt) und `5` (nicht ausgewählt, dBFS-THD-Spalte falsch) haben je 28 von 31 Punkten verglichen. THD, Harmonische und Noise lagen alle innerhalb ±0,001 dB, keine Flags. Polynome neutral, Full Scale 1,0 V. Dabei BESTÄTIGT: Bei dBr haben Zeilen ohne Harmonische 3 Werte. Der Parser lässt das nur für dBr zu. 26 neue Tests, insgesamt 470.
+

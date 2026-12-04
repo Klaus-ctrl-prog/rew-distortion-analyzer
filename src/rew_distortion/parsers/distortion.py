@@ -39,6 +39,9 @@ HEADERS = {
     + tuple(f"{h} (dBFS)" for h in _HARM),
     "percent": ("Freq (Hz)", "Fundamental (dB)", "THD (%)", "Noise (%)")
     + tuple(f"{h} (%)" for h in _HARM),
+    # Stufe 3d (live_check): Gegenprobe mit unit=dBr; Kopfzeile live belegt (REW 5.40 Beta 154, 04.12.2026).
+    "dBr": ("Freq (Hz)", "Fundamental (dB)", "THD (dBr)", "Noise (dBr)")
+    + tuple(f"{h} (dBr)" for h in _HARM),
 }
 
 
@@ -55,9 +58,9 @@ class DistortionTable:
 
 
 def parse_distortion(raw: bytes, unit: str) -> DistortionTable:
-    """Parst eine Distortion-Antwort für ``unit`` ('dBFS' oder 'percent')."""
+    """Parst eine Distortion-Antwort für ``unit`` ('dBFS', 'percent' oder 'dBr')."""
     if unit not in HEADERS:
-        raise ValueError("unit muss 'dBFS' oder 'percent' sein")
+        raise ValueError("unit muss 'dBFS', 'percent' oder 'dBr' sein")
     doc = load_json(raw)
     if not isinstance(doc, dict) or "type" not in doc:
         raise InvalidDataLayoutError("Distortion: kein Objekt mit type")
@@ -73,7 +76,12 @@ def parse_distortion(raw: bytes, unit: str) -> DistortionTable:
 
     rows: list[tuple[float, ...]] = []
     for r in data:
-        if not 4 <= len(r) <= 12:
+        if unit == "dBr":
+            # BESTÄTIGT (live, 04.12.2026): Ohne Harmonische liefert REW bei dBr nur [freq, fund, noise];
+            # eine THD in dB gibt es dann nicht. Eine Zeile mit THD, aber ohne Harmonische ist ungültig.
+            if not (len(r) == 3 or 5 <= len(r) <= 12):
+                raise InvalidDataLayoutError("Zeilenlänge außerhalb 3 bzw. 5..12 (dBr)")
+        elif not 4 <= len(r) <= 12:
             raise InvalidDataLayoutError("Zeilenlänge außerhalb 4..12")
         if not all(is_finite_number(x) for x in r):
             raise InvalidValueError("nicht endlicher oder ungültiger Zahlenwert")
