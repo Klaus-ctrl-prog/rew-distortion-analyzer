@@ -5,7 +5,6 @@ Alle Eingaben sind synthetisch. Erwartet wird jeweils eine Spezifikations-Except
 log10(0)-Fehler darf entstehen. Es wird keine Plausibilitätsgrenze festgelegt (§9 Nr. 16 OFFEN).
 """
 
-import dataclasses
 
 import pytest
 from rew_distortion.analysis import analyze_point
@@ -13,7 +12,7 @@ from rew_distortion.exceptions import InvalidDataLayoutError, InvalidValueError,
 from rew_distortion.models import DistortionPoint
 from rew_distortion.numeric import is_finite_number
 from rew_distortion.parsers import optional_number
-from rew_distortion.parsers.distortion import TYPE, combine_units, parse_distortion
+from rew_distortion.parsers.distortion import TYPE, parse_distortion
 from rew_distortion.parsers.measurements import parse_summary
 from rew_distortion.report import curve_report
 from rew_distortion.validation.consistency import thd_db

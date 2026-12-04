@@ -1,0 +1,13 @@
+# Ruff-Konfiguration (Wartung 04.12.2026, siehe docs/WARTUNG_20261204.md).
+# Bewusst schmal: Fehlerklassen (pyflakes F, pycodestyle E/W), kein Stil-Umbau.
+target-version = "py312"
+src = ["src", "tests"]
+
+[lint]
+select = ["E", "F", "W"]
+# E501: bestehender Stil nutzt laengere Zeilen; Umbruch waere reine Umformatierung.
+ignore = ["E501"]
+
+[lint.per-file-ignores]
+# Tests stellen src/ ueber conftest.py bzw. sys.path bereit; Importe nach Code sind dort zulaessig.
+"tests/**/*.py" = ["E402"]

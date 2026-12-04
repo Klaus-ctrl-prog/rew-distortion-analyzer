@@ -7,7 +7,6 @@ import random
 import pytest
 from rew_distortion.analysis import analyze_curve
 from rew_distortion.chain_check import (
-    FUNDAMENTAL_DIP_ARTIFACT,
     INCONCLUSIVE,
     MIC_DISTORTION_DOMINANT,
     NOISE_LIMITED_RESULT,

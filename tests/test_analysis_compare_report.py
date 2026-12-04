@@ -9,7 +9,7 @@ import json
 import pytest
 from rew_distortion.analysis import analyze_curve, analyze_point, spl_values
 from rew_distortion.compare import apply_set_flags, compare_curves
-from rew_distortion.models import DistortionCurve, DistortionPoint, MeasurementRef, UserInput
+from rew_distortion.models import DistortionPoint, MeasurementRef, UserInput
 from rew_distortion.quality.rules import DUPLICATE_TITLE, NOISE_LIMITED, NO_HARMONICS
 from rew_distortion.report import comparison_report, curve_report
 from rew_distortion.validation.consistency import (
