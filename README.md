@@ -3,13 +3,14 @@
 Eigenständiges Werkzeug zur Auswertung von Verzerrungsdaten (THD, Harmonische H2–H9,
 Noise, Harmonischenprofil) aus der REST-API von Room EQ Wizard (REW).
 
-> **Status (01.12.2026):** Umgesetzt sind Stufe 1 (Analyse), Stufe 2a (lokaler Datei-Loader),
+> **Status (04.12.2026):** Umgesetzt sind Stufe 1 (Analyse), Stufe 2a (lokaler Datei-Loader),
 > Stufe 2b (Live-GET-Adapter), Stufe 3a (Mehrmessungs-Vergleich), Stufe 3b (UUID-Modus über die
 > lokale REW-API), Stufe 3c (Frequenzen mit `PROFILE_INCOMPLETE`) und Stufe 4 (Messketten-Prüfung:
-> Abstandstest nah/fern und `FUNDAMENTAL_DIP_ARTIFACT`). Freigegeben ist die
-> [Spezifikation 1.4](docs/SPECIFICATION.md) (28.11.2026). Die Stufen 3a bis 4 stehen in §12 bis §13
+> Abstandstest nah/fern und `FUNDAMENTAL_DIP_ARTIFACT`) sowie Stufe 3d (Live-Zusatzprüfung: dBr-Gegenprobe,
+> Messketten-Momentaufnahme). Freigegeben ist die
+> [Spezifikation 1.4](docs/SPECIFICATION.md) (28.11.2026). Die Stufen 3a bis 4 und 3d stehen in §12 bis §14
 > und gehören zur noch nicht freigegebenen Version 1.5. Der UUID-Modus von Stufe 3b und 4
-> lief am 04.12.2026 technisch gegen REW; der fachliche Test von Stufe 4 (echtes Nah/Fern-Paar) steht aus. Tests: 444 bestanden, Ruff ohne Befunde (CI Ubuntu und Windows).
+> lief am 04.12.2026 technisch gegen REW; der fachliche Test von Stufe 4 (echtes Nah/Fern-Paar) steht aus. Tests: 487 bestanden, Ruff ohne Befunde (CI Ubuntu und Windows).
 
 ## Umfang (Stufe 1)
 
@@ -34,6 +35,8 @@ danach starten die Module aus jedem Verzeichnis, nicht nur aus `src/`.
 - Messketten-Prüfung (Stufe 4): `python -m rew_distortion.chain_check --near DIR --far DIR --out DIR`
   oder `--near-uuid/--far-uuid`; Ausgabe `messkette.json` und `messkette.md`. Messablauf:
   [Spezifikation §13](docs/SPECIFICATION.md).
+- Live-Zusatzprüfung (Stufe 3d): `python -m rew_distortion.live_check --uuid UUID [--uuid …] [--settings] --out DIR`;
+  nur `GET` auf 127.0.0.1, Ausgabe `live_check.json` ([Spezifikation §14](docs/SPECIFICATION.md)).
 
 ## Projektgrenze
 
@@ -55,6 +58,7 @@ src/rew_distortion/
   analysis.py, report.py         Stufe 1
   band_stats.py, multi.py, compare.py   Stufe 3 (Vergleich, Kommandozeile)
   chain_check.py     Stufe 4 (Messketten-Prüfung, Kommandozeile)
+  live_check.py      Stufe 3d (dBr-Gegenprobe, Messketten-Momentaufnahme, Kommandozeile)
   provenance.py      Herkunftsangaben
 tests/               Tests; tests/fixtures/ REW-Rohantworten des Erfassungslaufs
 ```
