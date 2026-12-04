@@ -97,6 +97,15 @@ Die Spezifikation ist für diese Punkte noch nicht angepasst (§3, §7, §8, §1
 | 30.11.2026 | Gesamturteil | Nach Review: nur nicht interpolierte Punkte; MIC ab 3 Punkten und ≥ 20 %, SPEAKER ab 3 Punkten und ≥ 80 %, sonst INCONCLUSIVE. |
 | 30.11.2026 | Review | Unabhängiges Review (Sonnet): CHANGES_REQUIRED, 10 Befunde (Band auch für n·f, Interpolation bei H3, Einzelpunkt-Urteil, EID-Einschränkungen, NO_HARMONIC, Monotonie, leere/gleiche Kurven, Band-Grenzen, tautologische Tests, Kennzeichnung). Alle eingearbeitet; unabhängiger Zeitbereichstest ergänzt. |
 
+## Wartung (Projektleiter Opus, 04.12.2026)
+
+| Datum | Thema | Festlegung |
+|---|---|---|
+| 04.12.2026 | Rolle | Der Nutzer hat Opus zum Projektleiter bestimmt; Opus erteilt die nach `CLAUDE.md` nötigen Aufträge für Wartung, Commits und Merges. REW-Zugriffe und -Einstellungen sowie Sichtbarkeit bleiben beim Nutzer. |
+| 04.12.2026 | Lint | PR #5: acht ungenutzte Test-Importe entfernt, `ruff.toml` (E/F/W, E501 aus). Details: [WARTUNG_20261204.md](WARTUNG_20261204.md). |
+| 04.12.2026 | Paket | `pyproject.toml` (setuptools, `src`-Layout, keine Laufzeit-Abhängigkeiten); CI installiert mit `pip install -e .`, prüft Ruff und den Start von `chain_check` außerhalb von `src/`. `tests/conftest.py` bleibt, damit Tests auch ohne Installation laufen. |
+| 04.12.2026 | Tests | `chain_check.main()`: UUID-Modus über Mock-Opener (gleiches Ergebnis wie Dateimodus, nur GET auf 127.0.0.1), Abruffehler, gleiche UUID, Portbereich, unvollständiger UUID-Modus, gleiche Messung nach dem Laden, Speicherfehler (Ausgabe ist Datei, Zieldatei ist Verzeichnis), `INVALID_VALUE`; Fehlermeldungen ohne Pfade. Zeilenabdeckung `chain_check.py` 96 %. |
+
 ## Noch nicht freigegeben
 
 Stand nach Stufe 4 (01.12.2026; Festlegungen aus den Dokumenten, keine neuen Freigaben):

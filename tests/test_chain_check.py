@@ -220,3 +220,127 @@ def test_chain_check_source_has_no_write_methods():
     src = (Path(__file__).resolve().parent.parent / "src" / "rew_distortion" / "chain_check.py").read_text(encoding="utf-8")
     for word in ("POST", "PUT", "DELETE", "urlopen", "http.client"):
         assert word not in src
+
+
+# --- Wartung 04.12.2026: main() im UUID-Modus (nur Mock-Opener) und Fehler beim Speichern ---
+
+from rew_distortion import chain_check  # noqa: E402
+from rew_distortion.sources import rew_api  # noqa: E402
+from rew_distortion.sources.file_loader import _endpoint_paths  # noqa: E402
+from rew_distortion.sources.rew_api import DEFAULT_PORT  # noqa: E402
+from test_compare_multi import VERSION  # noqa: E402
+from test_rew_api import FakeOpener  # noqa: E402
+
+from synthetic import distortion_bytes, summary_bytes  # noqa: E402
+
+U_FAR = "00000000-0000-4000-8000-000000000021"
+U_NEAR = "00000000-0000-4000-8000-000000000022"
+API = f"http://127.0.0.1:{DEFAULT_PORT}"
+
+
+def _rows():
+    c = TestReportAndCli
+    return c.ROWS, c.ROWS_NEAR, c.PCT
+
+
+def _patch_api(monkeypatch):
+    rows_far, rows_near, pct = _rows()
+    table, entries = {}, {}
+    for uuid, rows in ((U_FAR, rows_far), (U_NEAR, rows_near)):
+        entries[str(len(entries) + 1)] = {"uuid": uuid, "title": "synthetisch"}
+        bodies = {"summary": summary_bytes(uuid=uuid), "distortion_dbfs": distortion_bytes(rows, "dBFS"),
+                  "distortion_pct": distortion_bytes(pct, "percent")}
+        for role, path in _endpoint_paths(uuid).items():
+            if role in bodies:
+                table[API + path] = (200, bodies[role])
+    listing = json.dumps(entries).encode("utf-8")
+    for uuid in (U_FAR, U_NEAR):
+        table[API + _endpoint_paths(uuid)["version"]] = (200, VERSION)
+        table[API + _endpoint_paths(uuid)["measurement_list"]] = (200, listing)
+    opener = FakeOpener(table)
+    monkeypatch.setattr(rew_api, "_default_opener", lambda: opener)
+    return opener
+
+
+def _file_dirs(tmp_path):
+    rows_far, rows_near, pct = _rows()
+    return _dir(tmp_path / "near", U_NEAR, rows_near, pct), _dir(tmp_path / "far", U_FAR, rows_far, pct)
+
+
+def test_cli_uuid_mode_equals_file_mode_and_uses_only_get_on_localhost(tmp_path, monkeypatch):
+    opener = _patch_api(monkeypatch)
+    api_out, file_out = tmp_path / "api", tmp_path / "file"
+    assert main(["--near-uuid", U_NEAR, "--far-uuid", U_FAR, "--out", str(api_out)]) == 0
+    near, far = _file_dirs(tmp_path)
+    assert main(["--near", near, "--far", far, "--out", str(file_out)]) == 0
+    for name in ("messkette.json", "messkette.md"):
+        assert (api_out / name).read_bytes() == (file_out / name).read_bytes()
+    assert opener.requests and all(m == "GET" for m, _, _ in opener.requests)
+    assert all(u.startswith("http://127.0.0.1:") for _, u, _ in opener.requests)
+
+
+def test_cli_uuid_mode_fetch_failure_aborts_without_output(tmp_path, monkeypatch, capsys):
+    opener = _patch_api(monkeypatch)
+    opener.table[API + _endpoint_paths(U_FAR)["distortion_dbfs"]] = OSError()
+    out = tmp_path / "o"
+    assert main(["--near-uuid", U_NEAR, "--far-uuid", U_FAR, "--out", str(out)]) == 1
+    err = capsys.readouterr().err
+    assert "API_UNAVAILABLE" in err and "127.0.0.1" not in err and str(tmp_path) not in err
+    assert not out.exists()
+
+
+def test_cli_uuid_mode_same_measurement_case_insensitive_before_any_request(tmp_path, monkeypatch, capsys):
+    opener = _patch_api(monkeypatch)
+    assert main(["--near-uuid", U_NEAR, "--far-uuid", U_NEAR.upper(), "--out", str(tmp_path / "o")]) == 2
+    assert "SAME_MEASUREMENT" in capsys.readouterr().err and opener.requests == []
+
+
+def test_cli_uuid_mode_rejects_port_out_of_range_before_any_request(tmp_path, monkeypatch, capsys):
+    opener = _patch_api(monkeypatch)
+    assert main(["--near-uuid", U_NEAR, "--far-uuid", U_FAR, "--port", "70000", "--out", str(tmp_path / "o")]) == 2
+    assert "PORT_RANGE" in capsys.readouterr().err and opener.requests == []
+
+
+def test_cli_same_measurement_detected_after_loading(tmp_path, capsys):
+    rows_far, _, pct = _rows()
+    a = _dir(tmp_path / "a", U_FAR, rows_far, pct)
+    b = _dir(tmp_path / "b", U_FAR, rows_far, pct)
+    assert main(["--near", a, "--far", b, "--out", str(tmp_path / "o")]) == 2
+    assert "SAME_MEASUREMENT" in capsys.readouterr().err and not (tmp_path / "o").exists()
+
+
+def test_cli_out_is_existing_file_reports_without_path(tmp_path, capsys):
+    near, far = _file_dirs(tmp_path)
+    out = tmp_path / "belegt"
+    out.write_text("x", encoding="utf-8")
+    assert main(["--near", near, "--far", far, "--out", str(out)]) == 1
+    err = capsys.readouterr().err
+    assert "Ausgabe nicht schreibbar" in err and str(tmp_path) not in err
+    assert out.read_text(encoding="utf-8") == "x"
+
+
+def test_cli_output_file_not_writable_reports_without_path(tmp_path, capsys):
+    near, far = _file_dirs(tmp_path)
+    out = tmp_path / "o"
+    (out / "messkette.md").mkdir(parents=True)  # Zieldatei ist ein Verzeichnis -> open() scheitert
+    assert main(["--near", near, "--far", far, "--out", str(out)]) == 1
+    err = capsys.readouterr().err
+    assert "Ausgabe nicht schreibbar" in err and str(tmp_path) not in err
+
+
+def test_cli_invalid_value_in_report_build(tmp_path, monkeypatch, capsys):
+    near, far = _file_dirs(tmp_path)
+
+    def _boom(*_a, **_k):
+        raise ValueError(str(tmp_path))
+
+    monkeypatch.setattr(chain_check, "build_chain_report", _boom)
+    assert main(["--near", near, "--far", far, "--out", str(tmp_path / "o")]) == 1
+    err = capsys.readouterr().err
+    assert "INVALID_VALUE" in err and str(tmp_path) not in err and not (tmp_path / "o").exists()
+
+
+def test_cli_uuid_mode_incomplete_before_any_request(tmp_path, monkeypatch, capsys):
+    opener = _patch_api(monkeypatch)
+    assert main(["--near-uuid", U_NEAR, "--out", str(tmp_path / "o")]) == 2
+    assert "MODE_INCOMPLETE" in capsys.readouterr().err and opener.requests == []
