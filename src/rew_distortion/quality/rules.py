@@ -9,6 +9,8 @@ nicht festgelegt, sondern muss der Aufrufer ausdrücklich übergeben (kein Stand
 
 from __future__ import annotations
 
+import re
+
 from ..models import DistortionCurve, DistortionPoint, SourceInfo, UserInput
 from ..numeric import is_finite_number
 from ..validation.consistency import (
@@ -28,6 +30,7 @@ HARMONIC_BELOW_NOISE = "HARMONIC_BELOW_NOISE"
 NO_CALIBRATION = "NO_CALIBRATION"
 CALIBRATION_UNCONFIRMED = "CALIBRATION_UNCONFIRMED"
 PPO_UNVERIFIED = "PPO_UNVERIFIED"
+REW_PRE_540 = "REW_PRE_540"
 DUPLICATE_TITLE = "DUPLICATE_TITLE"
 # Vergleichsebene
 GRID_MISMATCH = "GRID_MISMATCH"
@@ -71,12 +74,23 @@ def point_flags(point: DistortionPoint, noise_threshold_db: float) -> tuple[str,
     return tuple(flags)
 
 
+# Belegte Schreibweisen: "V5.20.13", "V5.40 beta 115" (Summary-Feld rewVersion).
+_REW_VERSION = re.compile(r"V?(\d+)\.(\d+)(?:\.\d+)?(?: (?:beta|Beta) \d+)?")
+
+
+def rew_version_at_least_540(rew_version: object) -> bool:
+    """True nur bei erkennbarer Version ≥ 5.40. Unbekannte Schreibweise gilt als nicht belegt (fail-closed)."""
+    m = _REW_VERSION.fullmatch(rew_version) if isinstance(rew_version, str) else None
+    return m is not None and (int(m.group(1)), int(m.group(2))) >= (5, 40)
+
+
 def measurement_flags(source: SourceInfo, user_input: UserInput) -> tuple[str, ...]:
     """Messungsebene: Kalibrierung, ppo.
 
     NO_CALIBRATION: mic_cal_path fehlt oder ist „No cal file“, oder spl_offset_db fehlt bzw. ist nicht endlich.
     CALIBRATION_UNCONFIRMED: kein NO_CALIBRATION, aber spl_calibration_confirmed ist false.
     PPO_UNVERIFIED: Abfrage mit ppo ≠ 3.
+    REW_PRE_540: rew_version ist nicht als 5.40 oder neuer belegt (§14.3, Version 1.5).
     """
     flags: list[str] = []
     offset = source.spl_offset_db
@@ -86,6 +100,8 @@ def measurement_flags(source: SourceInfo, user_input: UserInput) -> tuple[str, .
         flags.append(CALIBRATION_UNCONFIRMED)
     if source.ppo != 3:
         flags.append(PPO_UNVERIFIED)
+    if not rew_version_at_least_540(source.rew_version):
+        flags.append(REW_PRE_540)
     return tuple(flags)
 
 
@@ -123,6 +139,7 @@ __all__ = [
     "NO_CALIBRATION",
     "CALIBRATION_UNCONFIRMED",
     "PPO_UNVERIFIED",
+    "REW_PRE_540",
     "DUPLICATE_TITLE",
     "GRID_MISMATCH",
     "VERSION_MIX",

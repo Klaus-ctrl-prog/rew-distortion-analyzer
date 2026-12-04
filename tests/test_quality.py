@@ -123,3 +123,35 @@ def test_apply_flags_keeps_values():
     p = _pt(noise_dbfs=-45.0, harmonics_dbfs={2: -50.0}, rew_harmonics_pct={2: 0.3}, rew_thd_dbfs_raw=-40.0)
     flagged = dataclasses.replace(p, quality_flags=point_flags(p, 20.0))
     assert dataclasses.replace(flagged, quality_flags=()) == dataclasses.replace(p, quality_flags=())
+
+
+# --- REW_PRE_540 (Spezifikation §14.3, Version 1.5) ---------------------------------------
+
+
+@pytest.mark.parametrize("version,pre", [
+    ("V5.20.13", True),
+    ("V5.39", True),
+    ("V4.99.1", True),
+    ("V5.40 beta 115", False),
+    ("5.40 Beta 154", False),
+    ("V5.40", False),
+    ("V5.41.2", False),
+    ("V6.0", False),
+    ("", True),
+    ("REW neu", True),
+    ("V5.40 beta 115 extra", True),
+])
+def test_rew_pre_540_flag(version, pre):
+    from rew_distortion.quality.rules import REW_PRE_540, rew_version_at_least_540
+
+    assert rew_version_at_least_540(version) is (not pre)
+    flags = measurement_flags(make_source(rew_version=version), UserInput(spl_calibration_confirmed=True))
+    assert (REW_PRE_540 in flags) is pre
+    assert spl_output_allowed(flags) is True  # nur Hinweis, sperrt keine SPL-Ausgabe
+
+
+def test_rew_pre_540_non_string_is_not_proven():
+    from rew_distortion.quality.rules import rew_version_at_least_540
+
+    assert rew_version_at_least_540(None) is False
+    assert rew_version_at_least_540(5.4) is False
