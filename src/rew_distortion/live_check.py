@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 from collections.abc import Mapping
 
 from .exceptions import InvalidDataLayoutError, InvalidValueError, UnitMismatchError
@@ -38,6 +39,7 @@ REW_HARMONIC_DBR_INCONSISTENT = "REW_HARMONIC_DBR_INCONSISTENT"
 REW_NOISE_DBR_INCONSISTENT = "REW_NOISE_DBR_INCONSISTENT"
 POLYNOMIAL_ACTIVE = "POLYNOMIAL_ACTIVE"
 SETTINGS_AT_QUERY_TIME = "SETTINGS_AT_QUERY_TIME"
+_POLY_KEY = re.compile(r"[0-9]{1,6}")
 
 SETTINGS_PATHS = {
     "input_polynomial": "/audio/input-distortion-compensation-polynomial",
@@ -72,8 +74,9 @@ def fetch_dbr(uuid: str, *, port: int = DEFAULT_PORT, opener=None) -> Distortion
 
 
 def _own_relative_thd_db(harmonics_dbfs: Mapping[int, float], fund_dbfs: float) -> float:
-    power = sum(10 ** (h / 10) for h in harmonics_dbfs.values())
-    return 10 * math.log10(power) - fund_dbfs if power > 0 else -math.inf
+    """Leistungssumme im Log-Bereich (kein Über- oder Unterlauf bei extremen dB-Werten)."""
+    top = max(harmonics_dbfs.values())
+    return top + 10 * math.log10(sum(10 ** ((h - top) / 10) for h in harmonics_dbfs.values())) - fund_dbfs
 
 
 def dbr_crosscheck(
@@ -96,7 +99,8 @@ def dbr_crosscheck(
     noise_devs: list[float] = []
     for p, row in zip(curve.points, dbr.rows):
         n_harm = 0 if len(row) == 3 else len(row) - 4
-        if row[0] != p.freq_hz or n_harm != len(p.harmonics_dbfs):
+        # Spalte 4 + (n − 2) gehört zu Hn; verlangt wird die lückenlose Menge {2..k} (§4 Regel 3).
+        if row[0] != p.freq_hz or set(p.harmonics_dbfs) != set(range(2, 2 + n_harm)):
             raise UnitMismatchError()
         # Noise steht bei dBr ohne Harmonische an Position 2, sonst an Position 3.
         noise_dev = row[2 if len(row) == 3 else 3] - (p.noise_dbfs - p.fund_dbfs)
@@ -112,8 +116,8 @@ def dbr_crosscheck(
         if not abs(thd_dev) <= tolerance_db:
             flags.append(REW_THD_DBR_INCONSISTENT)
         worst = 0.0
-        for i, n in enumerate(sorted(p.harmonics_dbfs)):
-            dev = row[4 + i] - (p.harmonics_dbfs[n] - p.fund_dbfs)
+        for n in sorted(p.harmonics_dbfs):
+            dev = row[4 + n - 2] - (p.harmonics_dbfs[n] - p.fund_dbfs)
             harm_devs.append(dev)
             worst = max(worst, abs(dev))
         if not worst <= tolerance_db:
@@ -148,16 +152,19 @@ def dbr_crosscheck(
 def _polynomial_view(doc) -> dict:
     if not isinstance(doc, dict) or not isinstance(doc.get("compensations"), dict):
         raise InvalidDataLayoutError("Polynom: compensations fehlt")
+    if not doc["compensations"]:
+        raise InvalidDataLayoutError("Polynom: compensations leer")
     out = {}
     for key, comp in doc["compensations"].items():
-        if not isinstance(comp, dict):
-            raise InvalidDataLayoutError("Polynom: Eintrag ist kein Objekt")
+        # Schlüssel sind Eingangsindex bzw. Abtastrate; alles andere (z. B. Namen, Pfade) wird abgelehnt.
+        if not (isinstance(key, str) and _POLY_KEY.fullmatch(key)) or not isinstance(comp, dict):
+            raise InvalidDataLayoutError("Polynom: Schlüssel oder Eintrag ungültig")
         coeffs, phases = comp.get("polyCoefficients"), comp.get("polyPhases")
-        if not (isinstance(coeffs, list) and isinstance(phases, list)
-                and all(is_finite_number(x) for x in coeffs + phases)):
+        if not (isinstance(coeffs, list) and isinstance(phases, list) and coeffs
+                and len(coeffs) == len(phases) and all(is_finite_number(x) for x in coeffs + phases)):
             raise InvalidDataLayoutError("Polynom: Koeffizienten ungültig")
         neutral = coeffs == [1.0] or (len(coeffs) >= 1 and coeffs[0] == 1.0 and all(c == 0 for c in coeffs[1:]))
-        out[str(key)] = {
+        out[key] = {
             "coefficients": [float(x) for x in coeffs],
             "phases": [float(x) for x in phases],
             "neutral": bool(neutral and all(x == 0 for x in phases)),
@@ -169,12 +176,19 @@ def _input_cal_view(doc) -> dict:
     """Whitelist: keine Pfade, keine Gerätenamen."""
     if not isinstance(doc, dict):
         raise InvalidDataLayoutError("input-cal: kein Objekt")
+    def _bool_or_none(v):
+        return v if isinstance(v, bool) else None
+
+    separate = _bool_or_none(doc.get("separateCalFileForEachInput"))
     view: dict = {
-        "separate_cal_per_input": doc.get("separateCalFileForEachInput"),
-        "input_c_weighted": doc.get("inputDeviceIsCWeighted"),
+        "separate_cal_per_input": separate,
+        "input_c_weighted": _bool_or_none(doc.get("inputDeviceIsCWeighted")),
     }
     cal = doc.get("calDataAllInputs")
-    if isinstance(cal, dict):
+    if separate is not False:
+        # Kalibrierung je Eingang (oder unbekannt): calDataAllInputs gilt nicht sicher, nicht ausgewertet.
+        view["cal_not_evaluated"] = True
+    elif isinstance(cal, dict):
         view["cal_file_set"] = bool(cal.get("calFilePath"))
         for src, dst in (("dBFSAt94dBSPL", "dbfs_at_94db_spl"), ("fullScaleSineVrms", "full_scale_sine_vrms")):
             v = cal.get(src)
@@ -188,7 +202,7 @@ def fetch_chain_settings(*, port: int = DEFAULT_PORT, opener=None) -> dict:
     opener = opener or _default_opener()
     docs = {k: load_json(_get_json(opener, port, path)) for k, path in SETTINGS_PATHS.items()}
     fs = docs["full_scale_vrms"]
-    if not (isinstance(fs, dict) and is_finite_number(fs.get("value")) and fs.get("unit") == "V"):
+    if not (isinstance(fs, dict) and is_finite_number(fs.get("value")) and fs["value"] > 0 and fs.get("unit") == "V"):
         raise InvalidDataLayoutError("full-scale-vrms: value/unit ungültig")
     view = {
         "input_polynomial": _polynomial_view(docs["input_polynomial"]),

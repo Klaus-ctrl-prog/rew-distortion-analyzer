@@ -167,3 +167,60 @@ def test_cli_api_unavailable(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(lc, "_default_opener", lambda: FakeOpener(table))
     assert lc.main(["--settings", "--out", str(tmp_path)]) == 1
     assert "API_UNAVAILABLE" in capsys.readouterr().err
+
+
+# --- Review-Nachbesserungen PR #9 ---------------------------------------------------------
+
+
+@pytest.mark.parametrize("over", [
+    {"input_polynomial": {"compensations": {}}},
+    {"input_polynomial": {"compensations": {"Mikrofon C:/x": {"polyCoefficients": [1.0], "polyPhases": [0.0]}}}},
+    {"input_polynomial": {"compensations": {"2": {"polyCoefficients": [], "polyPhases": []}}}},
+    {"input_polynomial": {"compensations": {"2": {"polyCoefficients": [1.0, 0.0], "polyPhases": [0.0]}}}},
+    {"input_polynomial": {"compensations": {"2": {"polyCoefficients": [True], "polyPhases": [0.0]}}}},
+    {"full_scale_vrms": {"value": 0, "unit": "V"}},
+    {"full_scale_vrms": {"value": -5.0, "unit": "V"}},
+])
+def test_settings_fail_closed_after_review(over):
+    with pytest.raises(InvalidDataLayoutError):
+        lc.fetch_chain_settings(opener=FakeOpener(_settings_table(**over)))
+
+
+@pytest.mark.parametrize("value", ["C:/x", {"p": "C:/x"}, ["C:/x"], 1])
+def test_settings_non_bool_flags_are_not_echoed(value):
+    cal = {"separateCalFileForEachInput": False, "inputDeviceIsCWeighted": value,
+           "calDataAllInputs": {"calFilePath": "", "dBFSAt94dBSPL": -20.0, "fullScaleSineVrms": 1.0}}
+    s = lc.fetch_chain_settings(opener=FakeOpener(_settings_table(input_cal=cal)))
+    assert s["input_cal"]["input_c_weighted"] is None
+    assert "C:/x" not in json.dumps(s)
+
+
+@pytest.mark.parametrize("separate", [True, None, "C:/x"])
+def test_settings_per_input_cal_not_evaluated(separate):
+    cal = {"separateCalFileForEachInput": separate,
+           "calDataAllInputs": {"calFilePath": "C:/x", "dBFSAt94dBSPL": -20.0, "fullScaleSineVrms": 1.0}}
+    view = lc.fetch_chain_settings(opener=FakeOpener(_settings_table(input_cal=cal)))["input_cal"]
+    assert view["cal_not_evaluated"] is True
+    assert "dbfs_at_94db_spl" not in view and "cal_file_set" not in view
+    assert "C:/x" not in json.dumps(view)
+
+
+@pytest.mark.parametrize("h", [7500.0, -3200.0])
+def test_own_thd_extreme_values_stay_finite(h):
+    import math
+    v = lc._own_relative_thd_db({2: h, 3: h - 10.0}, 0.0)
+    assert math.isfinite(v) and abs(v - (h + 10 * math.log10(1.1))) < 1e-9
+
+
+def test_crosscheck_maps_columns_by_harmonic_number():
+    table = make_table({
+        "distortion_dbfs": (200, distortion_bytes([[20.0, -6.0, -40.0, -80.0, -41.0, -51.0],
+                                                    [1000.0, -6.0, -40.0, -80.0, -42.0, -52.0]], "dBFS")),
+        "distortion_pct": (200, distortion_bytes([[20.0, -6.0, 1.0, 0.01, 0.9, 0.3],
+                                                   [1000.0, -6.0, 1.0, 0.01, 0.8, 0.2]], "percent")),
+    })
+    curve = fetch_measurement(U, opener=FakeOpener(table))
+    rows = [[20.0, 90.0, -34.586, -74.0, -35.0, -45.0], [1000.0, 90.0, -35.586, -74.0, -45.0, -36.0]]
+    pts = lc.dbr_crosscheck(curve, _dbr(rows))["points"]
+    assert pts[0]["flags"] == []  # H2 −35, H3 −45 an der richtigen Spalte
+    assert lc.REW_HARMONIC_DBR_INCONSISTENT in pts[1]["flags"]  # H2/H3 vertauscht
