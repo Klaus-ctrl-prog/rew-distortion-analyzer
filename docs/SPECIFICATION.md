@@ -86,7 +86,7 @@ Alle relativen Größen werden **ausschließlich aus dBFS-Werten** gebildet, nie
 | Hn relativ | `Hn_pct = 100·a_n` | 1715 Werte; max \|Diff.\| 0,058378 pp; max Diff./B 0,994840 (BESTÄTIGT) |
 | Noise relativ | `Noise_pct = 100·10^((noise_dbfs − fund_dbfs)/20)` | 270 Werte; max \|Diff.\| 0,055574 pp; max Diff./B 0,992611 (BESTÄTIGT) |
 | THD (eigen) | `THD_pct = 100·sqrt(Σ_{n∈S} a_n²)`; `THD_dB = 20·log10(THD_pct/100)` | 251 Zeilen; max Diff./B 0,958091; absolut ≤ 0,053 pp (BESTÄTIGT) |
-| REW-THD-Spalte dBFS | **nicht verwenden**; nur `rew_thd_dbfs_raw` zur Diagnose (§6 `REW_THD_DBFS_INCONSISTENT`) | konsistent bei 2/9 (≤ 0,182 dB), fehlerhaft bei 7/9 (≥ 58,466 dB) (BESTÄTIGT); Ursache beider Abweichungen OFFEN |
+| REW-THD-Spalte dBFS | **nicht verwenden**; nur `rew_thd_dbfs_raw` zur Diagnose (§6 `REW_THD_DBFS_INCONSISTENT`) | konsistent bei 2/9 (≤ 0,182 dB), fehlerhaft bei 7/9 (≥ 58,466 dB) (BESTÄTIGT); Ursache der großen Abweichung ABGELEITET (Auswahlzustand in REW, §9 Nr. 1), der Restabweichung OFFEN |
 | Fundamental SPL | `fund_spl = fund_dbfs + spl_offset_db − 20·log10(√2)` (= 3,0103 dB) | Übereinstimmung mit REW `Fundamental (dB)` −0,0007 … +0,0003 dB (BESTÄTIGT); Deutung als Spitzen-/Effektivwert ABGELEITET. Ausgabe nur ohne `NO_CALIBRATION` und `CALIBRATION_UNCONFIRMED` (§6). |
 
 **S** = Menge der in der Zeile gelieferten Harmonischen; da Harmonische nur am Zeilenende fehlen, gilt immer S = {2, …, k} mit 2 ≤ k ≤ 9 (BESTÄTIGT). `thd_harmonic_count` = \|S\| = k − 1 wird immer mitgeführt.
@@ -276,7 +276,7 @@ Alle Werte sind aus den gesicherten Rohbytes nachgerechnet: THD je Zeile mit Har
 
 | # | Punkt | Priorität | Status |
 |---|---|---|---|
-| 1 | Ursache des REW-THD-dBFS-Fehlers (7/9 Messungen); Auftreten bei neuen Messungen | HOCH | **OFFEN**; durch eigene THD und `REW_THD_DBFS_INCONSISTENT` abgefangen |
+| 1 | Ursache des REW-THD-dBFS-Fehlers (7/9 Messungen); Auftreten bei neuen Messungen | HOCH | Ursache **ABGELEITET** (Live-Prüfung 04.12.2026, 2 Eingriffe, [DECISIONS.md](DECISIONS.md)): Der Wert ist veraltet, bis die Messung in REW ausgewählt wurde; `unit=dBr` ist davon nicht betroffen. Auftreten bei neuen Messungen **OFFEN**; durch eigene THD und `REW_THD_DBFS_INCONSISTENT` abgefangen |
 | 2 | Ursache der Restabweichung bis 0,182 dB in der dBFS-THD konsistenter Messungen | NIEDRIG | **OFFEN** |
 | 3 | REW-Rundungsregel: Rundungsmodus, Verhalten an Dekadengrenzen (z. B. 9,995 → 10,0) | MITTEL | **OFFEN** |
 | 4 | Annahme: REW bildet Prozentwerte aus ungerundeten internen Werten (Voraussetzung für B) | MITTEL | **OFFEN** (konsistent mit allen Daten) |
