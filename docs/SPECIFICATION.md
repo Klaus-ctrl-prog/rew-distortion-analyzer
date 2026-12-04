@@ -157,7 +157,8 @@ profile_set = S                                 (immer)
 | `NO_CALIBRATION` | `mic_cal_path` fehlt oder ist „No cal file“, **oder** `spl_offset_db` fehlt bzw. ist nicht endlich | Messung | Wertunterdrückung: keine SPL-Ausgabe | FESTLEGUNG |
 | `CALIBRATION_UNCONFIRMED` | kein `NO_CALIBRATION`, aber `UserInput.spl_calibration_confirmed = false` | Messung | Wertunterdrückung: keine SPL-Ausgabe; Hinweis | FESTLEGUNG; Gültigkeit der Kalibrierung bleibt **OFFEN** |
 | `PPO_UNVERIFIED` | Abfrage mit ppo ≠ 3 | Messung | Hinweis „Toleranzen und Raster ungeprüft“ | FESTLEGUNG |
-| `REW_PRE_540` | `rew_version` nicht als 5.40 oder neuer belegt (§14.3; Version 1.5) | Messung | Hinweis „Hochton-Klirr nicht direkt mit 5.40 vergleichbar“; sperrt nichts | FESTLEGUNG |
+| `REW_PRE_540` | `rew_version` erkennbar älter als 5.40 (§14.3; Version 1.5) | Messung | Hinweis „Hochton-Klirr nicht direkt mit 5.40 vergleichbar“; sperrt nichts | FESTLEGUNG |
+| `REW_VERSION_UNKNOWN` | `rew_version` fehlt oder unbekannte Schreibweise (§14.3; Version 1.5) | Messung | Hinweis „Version unbekannt, 5.40 nicht belegt“; sperrt nichts | FESTLEGUNG |
 | `GRID_MISMATCH` | unterschiedliches Frequenzraster | Vergleich | Vergleichseingrenzung auf gemeinsame Frequenzen | Raster-Unterschiede BESTÄTIGT |
 | `HARMONIC_SET_MISMATCH` | verschiedene Harmonischenmengen bei gleicher Frequenz | Vergleich | Vergleichseingrenzung: THD und Profil auf S∩ neu berechnet (§5.3) | BESTÄTIGT |
 | `VERSION_MIX` | Messungen aus verschiedenen REW-Versionen | Vergleich | Hinweis | FESTLEGUNG |
@@ -326,6 +327,7 @@ Alle Werte sind aus den gesicherten Rohbytes nachgerechnet: THD je Zeile mit Har
 | 1.5 (Stufe 3a umgesetzt) | §12 als umgesetzt markiert: Bänder, Ausgabeformat und Kommandozeile gemäß `docs/DECISIONS.md`. Umsetzung in `band_stats.py`, `multi.py`, `compare.py`; Tests in `tests/test_compare_multi.py`. Die Version 1.5 ist noch nicht als Freigabe festgesetzt. |
 | 1.5 (Stufe 4 umgesetzt, 30.11.2026) | §13 Messketten-Prüfung (Abstandstest, FUNDAMENTAL_DIP_ARTIFACT) nach Review überarbeitet. Nicht freigegeben. |
 | 1.5 (`REW_PRE_540`, 04.12.2026) | §14.3 Hinweis für Messungen vor REW 5.40, Messungsebene (§6). Nicht freigegeben. |
+| 1.5 (`REW_VERSION_UNKNOWN`, 04.12.2026) | §6/§14.3: unbekannte oder fehlende Version wird nicht mehr als `REW_PRE_540` gemeldet, sondern als eigener Hinweis `REW_VERSION_UNKNOWN`. Nicht freigegeben. |
 | 1.5 (Stufe 3d umgesetzt, 04.12.2026) | §14 Live-Zusatzprüfung (dBr-Gegenprobe, Messketten-Momentaufnahme). Parser: `unit=dBr` mit Zeilen zu 3 bzw. 5–12 Werten. Nicht freigegeben. |
 
 ## 12. Stufe 3a: Mehrmessungs-Vergleich (umgesetzt; Festlegungen in `docs/DECISIONS.md`)
@@ -471,6 +473,6 @@ Modul `live_check.py`, Kommandozeile `python -m rew_distortion.live_check`. Nur 
 
 **14.3 Messungen vor REW 5.40** (`REW_PRE_540`, Messungsebene, nur Hinweis).
 - Grundlage sind die Release Notes von REW 5.40 (Issue #2): Die Sweep-Verzerrung nutzt seither frequenzabhängige Fenster für den Rauschboden. Klirr- und Noise-Werte vor und nach 5.40 sind deshalb vor allem im Hochton nicht direkt vergleichbar (ABGELEITET aus den Release Notes, nicht selbst gemessen).
-- Regel: Der Hinweis wird gesetzt, wenn `rew_version` nicht dem Muster `V?Major.Minor[.Patch][ beta|Beta N]` entspricht oder kleiner als 5.40 ist. Eine unbekannte Schreibweise gilt als nicht belegt (FESTLEGUNG, fail-closed). Belegte Schreibweisen: `V5.20.13`, `V5.40 beta 115`.
+- Regel: `REW_PRE_540` wird gesetzt, wenn `rew_version` dem Muster `V?Major.Minor[.Patch][ beta|Beta N]` entspricht und kleiner als 5.40 ist. Fehlt `rew_version` oder passt die Schreibweise nicht, wird stattdessen `REW_VERSION_UNKNOWN` gesetzt: „Version unbekannt“ ist nicht dasselbe wie „älter als 5.40“, 5.40 gilt aber auch dann als nicht belegt (FESTLEGUNG, fail-closed; getrennt seit 04.12.2026 nach externer Prüfung). Belegte Schreibweisen: `V5.20.13`, `V5.40 beta 115`.
 - Er sperrt keine Ausgabe. Die eigene THD aus den dBFS-Harmonischen bleibt gültig. Der Vergleich verschiedener Versionen meldet weiterhin `VERSION_MIX`.
 - Nicht betroffen: Die 5.40-Korrekturen zu Stepped-Sine-THD (Begrenzung auf H9), ENOB und Stepped-IMD betreffen Daten, die dieses Werkzeug nicht auswertet (§1: nur Sine Sweep). Dafür gibt es keinen Hinweis.
