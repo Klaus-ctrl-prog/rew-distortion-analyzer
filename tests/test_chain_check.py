@@ -289,10 +289,18 @@ def test_cli_uuid_mode_fetch_failure_aborts_without_output(tmp_path, monkeypatch
     assert not out.exists()
 
 
-def test_cli_uuid_mode_same_measurement_case_insensitive_before_any_request(tmp_path, monkeypatch, capsys):
+def test_cli_uuid_mode_same_measurement_before_any_request(tmp_path, monkeypatch, capsys):
     opener = _patch_api(monkeypatch)
-    assert main(["--near-uuid", U_NEAR, "--far-uuid", U_NEAR.upper(), "--out", str(tmp_path / "o")]) == 2
+    assert main(["--near-uuid", U_NEAR, "--far-uuid", U_NEAR, "--out", str(tmp_path / "o")]) == 2
     assert "SAME_MEASUREMENT" in capsys.readouterr().err and opener.requests == []
+
+
+def test_cli_uuid_mode_rejects_uppercase_uuid_before_any_request(tmp_path, monkeypatch, capsys):
+    """REW liefert UUIDs klein; Grossbuchstaben gelten als Formatfehler (live bestaetigt 04.12.2026)."""
+    opener = _patch_api(monkeypatch)
+    upper = "0000000A-0000-4000-8000-00000000002B"
+    assert main(["--near-uuid", U_NEAR, "--far-uuid", upper, "--out", str(tmp_path / "o")]) == 2
+    assert "UUID_FORMAT" in capsys.readouterr().err and opener.requests == []
 
 
 def test_cli_uuid_mode_rejects_port_out_of_range_before_any_request(tmp_path, monkeypatch, capsys):
