@@ -14,7 +14,6 @@ Grenzen (wichtig für die Aussagekraft):
 
 import hashlib
 import json
-import math
 import re
 from pathlib import Path
 

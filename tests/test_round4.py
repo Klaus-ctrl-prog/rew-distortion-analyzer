@@ -12,7 +12,7 @@ from rew_distortion.exceptions import InvalidDataLayoutError, InvalidValueError
 from rew_distortion.models import DistortionPoint, MeasurementRef, UserInput
 from rew_distortion.parsers import load_json
 from rew_distortion.provenance import RawResponse
-from rew_distortion.quality.rules import NOISE_LIMITED, measurement_flags
+from rew_distortion.quality.rules import measurement_flags
 from rew_distortion.report import comparison_report, curve_report
 from rew_distortion.compare import compare_curves
 from rew_distortion.validation.consistency import (

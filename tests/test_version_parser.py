@@ -1,7 +1,7 @@
 """Parser für /version (Spezifikation 1.3, §2)."""
 
 import pytest
-from rew_distortion.exceptions import InvalidDataLayoutError, InvalidValueError
+from rew_distortion.exceptions import InvalidDataLayoutError
 from rew_distortion.parsers.version import parse_version
 
 

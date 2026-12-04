@@ -21,7 +21,6 @@ from rew_distortion.models import DistortionPoint, MeasurementRef, UserInput
 from rew_distortion.parsers.distortion import combine_units, parse_distortion
 from rew_distortion.parsers.measurements import parse_summary
 from rew_distortion.provenance import RawResponse
-from rew_distortion.quality.rules import NOISE_LIMITED
 from rew_distortion.report import comparison_report, curve_report
 from rew_distortion.validation import consistency
 from rew_distortion import analysis as analysis_module
