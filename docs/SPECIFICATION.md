@@ -386,7 +386,7 @@ Freigegeben. Gehört zu Version 1.5. **Umgesetzt** in `multi.py` (`profile_incom
 
 **Status:** umgesetzt in `chain_check.py`; unabhängiges Review 30.11.2026: CHANGES_REQUIRED, alle Befunde eingearbeitet. Gehört zu Version 1.5 (nicht freigegeben, siehe DECISIONS.md).
 
-**Ziel:** Bei der Messung zu Hause prüfen, ob der gemessene Klirr vom Lautsprecher stammt oder von der Messkette (UMIK-1), und Punkte kennzeichnen, deren relativer Klirr durch den Übertragungsweg verfälscht ist.
+**Ziel:** Bei der Messung zu Hause prüfen, ob der gemessene Klirr vor dem akustischen Übertragungsweg entsteht (DAC, DSP, Verstärker, Chassis; Urteil `SPEAKER`) oder danach im Mikrofon (UMIK-1 einschließlich seines Wandlers), und Punkte kennzeichnen, deren relativer Klirr durch den Übertragungsweg verfälscht ist. Lautsprecher- und Elektronikverzerrung trennt Stufe 4 nicht (ABGELEITET aus den Vorhersagen unten; präzisiert 09.12.2026, DECISIONS.md).
 
 **Messablauf (FESTLEGUNG):**
 - Ein Lautsprecher, Mikrofon auf Achse.
