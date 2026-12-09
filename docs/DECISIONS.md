@@ -107,6 +107,20 @@ Die Spezifikation ist für diese Punkte noch nicht angepasst (§3, §7, §8, §1
 | 04.12.2026 | Tests | `chain_check.main()`: UUID-Modus über Mock-Opener (gleiches Ergebnis wie Dateimodus, nur GET auf 127.0.0.1), Abruffehler, gleiche UUID, Portbereich, unvollständiger UUID-Modus, gleiche Messung nach dem Laden, Speicherfehler (Ausgabe ist Datei, Zieldatei ist Verzeichnis), `INVALID_VALUE`; Fehlermeldungen ohne Pfade. Zeilenabdeckung `chain_check.py` 96 %. |
 | 04.12.2026 | Live-Test | Freigabe durch den Nutzer („REW ist auf“, Datei in REW geöffnet). REW 5.40 Beta 154, API 0.9.9, nur GET auf 127.0.0.1, Start außerhalb von `src/` über `PYTHONPATH`, Ausgabe außerhalb des Repositorys. `compare` (1 Referenz, 2 Vergleiche): Rückgabe 0, je 31 gemeinsame Frequenzen, 3 Bänder. `chain_check` mit zwei beliebigen Messungen derselben Datei (kein echtes Nah/Fern-Paar, nur Technik): Rückgabe 0, 31 gemeinsame Frequenzen, Gesamturteil INCONCLUSIVE (fachlich ohne Aussage). Gleiche UUID in Großbuchstaben: `UUID_FORMAT` (Rückgabe 2) vor jeder Anfrage. Berichte ohne Pfade und ohne Host. BESTÄTIGT: UUID-Modus von Stufe 3b und 4 läuft gegen echtes REW. OFFEN: fachlicher Test von Stufe 4 mit echter Nah/Fern-Messung (Heimmessung). Ein Test aus PR #6 prüfte Groß-/Kleinschreibung nur scheinbar (UUID ohne Buchstaben); ersetzt durch einen Test auf `UUID_FORMAT`. |
 
+## Pegelprotokoll für die Heimmessung (Projektleiter Opus, 09.12.2026)
+
+Auftrag und Festlegung des Projektleiters. Nur Dokumentation, kein Code. Gilt ab der Heimmessung (ab April 2027).
+
+| Datum | Thema | Festlegung |
+|---|---|---|
+| 09.12.2026 | Pegelgröße | Maßgeblich ist der **tatsächliche SPL am Mikrofon**, je Messung und Frequenz dokumentiert (Fundamentalpegel), nicht Generatorpegel oder Lautstärkestellung. FESTLEGUNG. |
+| 09.12.2026 | Pegelserie | Ein Lautsprecher, Mikrofon auf Achse in 1 m. Pflicht: **75 und 85 dB SPL**. Optional als letzter Schritt **95 dB SPL**, nur nach unauffälligem 85-dB-Lauf und mit wenigen kurzen Sweeps. Begründung: Verzerrung ist pegelabhängig; 95 dB in 1 m liegen etwa im Bereich von Musikspitzen am Hörplatz (ABGELEITET, abhängig von Raum und Hörabstand). FESTLEGUNG. |
+| 09.12.2026 | Abbruch | Abbruch der 95-dB-Stufe, wenn der Fundamentalpegel bei +10 dB Ansteuerung um mehr als 1 dB weniger als 10 dB steigt (Kompression oder Limiter) oder Störgeräusche auftreten. Werte oberhalb einer erkannten Kompression gelten nicht als Verzerrungswerte des linearen Betriebs. Schwelle 1 dB: Arbeitswert, OFFEN. |
+| 09.12.2026 | Rauschabstand | Mehr Rauschabstand über Sweep-Wiederholungen bzw. längere Sweeps statt über Pegel. Erwarteter Gewinn ca. 10·log10(N) dB bei N Wiederholungen (ABGELEITET); ob REW Harmonische aus gemittelten Sweeps unverfälscht bestimmt, ist OFFEN und wird an der ersten Messung geprüft (Vergleich N = 1 gegen N = 8 bei gleichem Pegel). |
+| 09.12.2026 | Gültigkeit | `NOISE_LIMITED`- und `HARMONIC_BELOW_NOISE`-Punkte gelten nicht als belastbare Verzerrungswerte (§6 unverändert). Ergebnisse beschreiben die **gesamte Wiedergabe- und Messkette**; eine Trennung von Lautsprecher und Messkette leistet nur Stufe 4 im Rahmen ihrer Vorhersagen. |
+| 09.12.2026 | Abstandstest | Stufe 4 (§13) bleibt unverändert: höchstens 85 dB SPL am Mikrofon, auch in 0,5 m. Bei gleicher Ansteuerung liegt die nahe Messung etwa 6 dB über der fernen; die ferne Messung daher bei höchstens ca. 79 dB SPL. Die 95-dB-Stufe gilt **nur** für die Pegelserie in 1 m. |
+| 09.12.2026 | Elektrische Referenz | Mit der derzeitigen Kette (USB-Messmikrofon, Wiedergabe über USB) ist kein elektrischer Loopback möglich (Issue #2). Ein späterer Interface-Loopback würde nur die Interface-Strecke erfassen, nicht DAC und Verstärker des Lautsprechers. OFFEN, keine Hardware vorausgesetzt. |
+
 ## Noch nicht freigegeben
 
 Stand nach Stufe 4 (01.12.2026; Festlegungen aus den Dokumenten, keine neuen Freigaben):
