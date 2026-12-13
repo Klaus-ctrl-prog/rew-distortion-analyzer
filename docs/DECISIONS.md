@@ -165,3 +165,8 @@ Ohne neue Messungen, nur die gespeicherten Fixtures (Stand 28.11.2026). Kein Bef
 **REW-Option „Output level an den Messnamen anhängen“ (04.12.2026):** Vom Nutzer in REW eingeschaltet (BESTÄTIGT durch den Nutzer; per API nicht abfragbar). Sie wirkt nur auf neue Messungen. Das genaue Format des Namenszusatzes ist **OFFEN**, bis eine erste Messung damit vorliegt. Erst dann wird ein Auslesen des Pegels aus dem Titel festgelegt. Bis dahin bleibt die Identität ausschließlich die `uuid`, und der Titel dient nur der Anzeige.
 **Abgrenzung (FESTLEGUNG, 04.12.2026):** Der Generatorpegel ist ein **digitaler Ausgangspegel** (dBFS bzw. über Full Scale eine Spannung am Ausgang der Soundkarte). Er ist **kein Schalldruck** am Mikrofon und **keine elektrische Leistung** am Lautsprecher: Dazwischen liegen Lautstärkeregler, Verstärkung, DSP und Raum. Er taugt nur als relativer Wert zwischen Messungen mit unveränderter Kette (z. B. „Ansteuerung gleich“ im Abstandstest), nie als absolute Größe.
 
+## Datengrundlage und Werkzeugstand (Projektleiter Opus, 13.12.2026)
+
+**FESTLEGUNG** auf Grundsatz des Nutzers: Entscheidend ist, welche Daten REW bei der jeweiligen Auswertung tatsächlich verwendet hat. Die Regeln stehen in `CLAUDE.md` unter „Datengrundlage“.
+
+Anlass waren Fälle, in denen ein REW-Wert ohne Beleg seiner Grundlage als Referenz diente. Ein Beispiel in diesem Projekt: Die dBFS-THD hing vom Auswahlzustand ab (04.12.2026). Die REW-API bleibt GET-only. Der Werkzeugstand wird hier nur per GET erfasst.
