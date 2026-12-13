@@ -17,7 +17,7 @@ Jeder Arbeitsschritt braucht einen ausdrücklichen Auftrag des Projektleiters. I
 ## REW-API
 
 - Ausschließlich `GET`. Kein `POST`, `PUT`, `DELETE`, keine Subscriptions.
-- Identität einer Messung ist nur die `uuid`, nie Index oder Titel.
+- **REW-UUIDs sind ausschließlich sitzungsgebundene Zugriffsschlüssel** (FESTLEGUNG Projektleiter, 13.12.2026). Innerhalb einer Abrufsitzung adressiert nur die `uuid` eine Messung, nie Index oder Titel. Dauerhafte Identität: `identity.durable_identity`, also Daten-SHA-256 der Distortion-Rohantworten plus Merkmale. Jede neue Sitzung erfordert eine erneute Prüfung gegen diese, nicht gegen eine notierte UUID. Hintergrund: REW vergibt beim Laden einer `.mdat` ohne gespeicherte UUID (REW 5.20) jedes Mal eine neue, und kopierte Dateien tragen gleiche UUIDs.
 - Abfragen mit `ppo=3`; andere Werte gelten als ungeprüft.
 
 ## Daten und Provenienz

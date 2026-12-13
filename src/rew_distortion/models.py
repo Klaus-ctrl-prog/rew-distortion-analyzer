@@ -41,7 +41,11 @@ def _as_float_or_nonfinite(value: object, name: str) -> float:
 
 @dataclass(frozen=True)
 class MeasurementRef:
-    """Identität ist ausschließlich ``uuid``. ``title`` und ``notes`` dienen nur der Anzeige (§3)."""
+    """``uuid`` ist der Zugriffsschlüssel **dieser Abrufsitzung** und adressiert innerhalb der Sitzung eindeutig.
+
+    Dauerhafte Identität über Sitzungen hinweg: ``identity.durable_identity`` (Daten-SHA-256 + Merkmale),
+    FESTLEGUNG 13.12.2026. ``title`` und ``notes`` dienen nur der Anzeige (§3).
+    """
 
     uuid: str
     title: str

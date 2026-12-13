@@ -11,6 +11,7 @@ from collections.abc import Sequence
 from .analysis import analyze_curve
 from .band_stats import band_statistics
 from .compare import CurveComparison, compare_curves
+from .identity import durable_identity
 from .models import DistortionCurve, UserInput
 from .report import comparison_report
 from .validation.consistency import PROFILE_INCOMPLETE
@@ -39,17 +40,19 @@ def profile_incomplete_freqs(comparison: CurveComparison) -> list[float]:
 
 def build_report(reference: DistortionCurve, others: Sequence[DistortionCurve]) -> dict:
     """Bericht über alle Referenzvergleiche in fester Reihenfolge."""
-    comparisons = [compare_curves(reference, other) for other in others]
+    comparisons = [(compare_curves(reference, other), other) for other in others]
     return {
         "reference_uuid": reference.ref.uuid,
+        "reference_identity": durable_identity(reference, public=True),
         "hinweis": HINWEIS,
         "comparisons": [
             {
                 **comparison_report(c),
+                "second_identity": durable_identity(o, public=True),
                 "bands": band_statistics(c),
                 "profile_incomplete_freqs_hz": profile_incomplete_freqs(c),
             }
-            for c in comparisons
+            for c, o in comparisons
         ],
     }
 
@@ -64,13 +67,14 @@ def to_markdown(report: dict) -> str:
         "",
         report["hinweis"],
         "",
-        f"Referenz: `{report['reference_uuid']}`",
+        f"Referenz: `{report['reference_uuid']}` (Sitzungsschlüssel) · Daten-SHA-256 `{report['reference_identity']['daten_sha256'][:16]}…`",
         "",
     ]
     for comp in report["comparisons"]:
         lines += [
             f"## Vergleich mit `{comp['second_uuid']}`",
             "",
+            f"- Daten-SHA-256 `{comp['second_identity']['daten_sha256'][:16]}…`",
             f"- gemeinsame Frequenzen: {comp['n_common_freqs']}",
             f"- Flags: {', '.join(comp['flags']) or 'keine'}",
             f"- PROFILE_INCOMPLETE bei Frequenzen (Hz): {', '.join(f'{f:g}' for f in comp['profile_incomplete_freqs_hz']) or 'keine'}",

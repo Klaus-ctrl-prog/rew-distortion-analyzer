@@ -16,6 +16,7 @@ from __future__ import annotations
 from .analysis import spl_values
 from .compare import CurveComparison, PointComparison
 from .exceptions import InvalidValueError
+from .identity import durable_identity
 from .models import DistortionCurve, DistortionPoint
 from .quality.rules import NOISE_LIMITED, harmonics_below_noise, noise_limited_share
 from .validation.consistency import (
@@ -120,6 +121,7 @@ def curve_report(curve: DistortionCurve) -> dict:
         points.append(entry)
     return {
         "uuid": curve.uuid,
+        "identity": durable_identity(curve),
         "title": curve.ref.title,
         "rew_version": curve.source.rew_version,
         "api_version": curve.source.api_version,

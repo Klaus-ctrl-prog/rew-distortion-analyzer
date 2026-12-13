@@ -23,6 +23,7 @@ import re
 from collections.abc import Mapping
 from datetime import datetime, timezone
 
+from .identity import durable_identity
 from .exceptions import InvalidDataLayoutError, InvalidValueError, UnitMismatchError
 from .models import DistortionCurve
 from .numeric import is_finite_number
@@ -268,6 +269,7 @@ def main(argv: list[str] | None = None) -> int:
         for u in args.uuid:
             curve = fetch_measurement(u, port=args.port)
             check = dbr_crosscheck(curve, fetch_dbr(u, port=args.port), tolerance_db=args.tolerance_db)
+            check["identity"] = durable_identity(curve)
             check["title"] = curve.ref.title
             check["rew_version"] = curve.source.rew_version
             report["measurements"].append(check)
