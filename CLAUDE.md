@@ -29,7 +29,7 @@ Jeder Arbeitsschritt braucht einen ausdrücklichen Auftrag des Projektleiters. I
 
 ## Datengrundlage (FESTLEGUNG Projektleiter, 13.12.2026)
 
-Entscheidend ist, welche Daten REW bei der jeweiligen Auswertung tatsächlich verwendet hat. Vor jeder Prüfung und jedem Vergleich REW gegen eigene Rechnung:
+Entscheidend ist, welche Daten REW bei der jeweiligen Auswertung tatsächlich verwendet hat. Das gilt ebenso für jede neue Software und jede neue REW-Version: vor dem ersten Einsatz Version festhalten und die Grundlage wie unten belegen. Vor jeder Prüfung und jedem Vergleich REW gegen eigene Rechnung:
 
 - **Werkzeugstand:** REW-Version, API-Version und SHA-256 von `GET /doc.json` festhalten und gegen den Stand der Festlegung vergleichen. Updates können still umstellen. Bei Abweichung gelten Ergebnisse nur für den alten Stand, bis ein Rückvergleich vorliegt.
 - **Datengrundlage belegt**, je Abfrage aus der echten Antwort:
