@@ -170,3 +170,26 @@ Ohne neue Messungen, nur die gespeicherten Fixtures (Stand 28.11.2026). Kein Bef
 **FESTLEGUNG** auf Grundsatz des Nutzers: Entscheidend ist, welche Daten REW bei der jeweiligen Auswertung tatsächlich verwendet hat. Die Regeln stehen in `CLAUDE.md` unter „Datengrundlage“.
 
 Anlass waren Fälle, in denen ein REW-Wert ohne Beleg seiner Grundlage als Referenz diente. Ein Beispiel in diesem Projekt: Die dBFS-THD hing vom Auswahlzustand ab (04.12.2026). Die REW-API bleibt GET-only. Der Werkzeugstand wird hier nur per GET erfasst.
+
+## Identität einer Messung: UUID nur Sitzungsschlüssel (FESTLEGUNG Projektleiter, 13.12.2026)
+
+**Anlass:** REW 5.40 b154 vergibt beim Laden einer `.mdat` aus REW 5.20, die keine UUID speichert, bei jedem Laden eine neue UUID. Belegt ist das live: dieselbe Messung, drei Ladevorgänge, drei UUIDs. Kopierte oder neu gespeicherte Dateien tragen dagegen gleiche UUIDs.
+
+**Festlegung:**
+- REW-UUIDs sind ausschließlich sitzungsgebundene Zugriffsschlüssel.
+- Dauerhafte Identität entsteht aus unveränderlicher Quelldatenidentität und nachgewiesener Zuordnung.
+- Jede neue Sitzung erfordert eine erneute Validierung.
+
+**Umsetzung:**
+- Neues Modul `identity.py`.
+- `daten_sha256` = SHA-256 über die SHA-256 der Distortion-Rohantworten (dBFS, percent) und `ppo`. Diese Antworten enthalten keine UUID.
+- Jeder Bericht trägt einen Identitätsblock:
+  - Einzelbericht und `live_check`: voll, mit Titel und Abrufzeit der Sitzung.
+  - Vergleichs- und Kettenbericht: öffentlich, ohne Titel und ohne Abrufzeit. So bleiben die bestehenden Festlegungen „keine Titel oder Pfade“ und „deterministisch“ erhalten.
+
+**Grenzen:**
+- Die Distortion-Antwort enthält den Messungstitel. Umbenennen ändert daher `daten_sha256`. Das ist fail-closed: keine Zuordnung, nie eine falsche.
+- Der Fingerabdruck gilt für den Abrufweg (ppo, Einheit), nicht für die `.mdat`-Datei selbst. Die Datei-SHA ist per GET-API nicht erreichbar.
+
+Code-Verhalten bei Abruf und Bewertung ist unverändert. GET-only bleibt.
+

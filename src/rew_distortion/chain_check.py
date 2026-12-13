@@ -27,6 +27,7 @@ import math
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+from .identity import durable_identity
 from .models import DistortionCurve, DistortionPoint
 from .quality.rules import NOISE_LIMITED
 
@@ -238,6 +239,8 @@ def build_chain_report(
         "n_far_only": len(far.points) - len(common),
         "near_uuid": near.ref.uuid,
         "far_uuid": far.ref.uuid,
+        "near_identity": durable_identity(near, public=True),
+        "far_identity": durable_identity(far, public=True),
         "repeatability_db": repeatability_db,
         "dip_threshold_db": dip_threshold_db,
         "band_hz": list(band_hz) if band_hz else None,
@@ -268,6 +271,8 @@ def to_markdown(report: dict) -> str:
         report["hinweis"],
         "",
         f"Nah: `{report['near_uuid']}` · Fern: `{report['far_uuid']}` · R = {report['repeatability_db']} dB",
+        "",
+        f"Daten-SHA-256 nah `{report['near_identity']['daten_sha256'][:16]}…` · fern `{report['far_identity']['daten_sha256'][:16]}…` (UUIDs sind Sitzungsschlüssel)",
         "",
         f"Gemeinsame Frequenzen: {report['n_common_freqs']} (nur nah: {report['n_near_only']}, "
         f"nur fern: {report['n_far_only']})",
