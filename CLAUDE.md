@@ -38,6 +38,7 @@ Entscheidend ist, welche Daten REW bei der jeweiligen Auswertung tatsächlich ve
   - Erzeugungsversion (`rew_version` der Messung) und Abrufversion;
   - **Zustand in REW**, der die Antwort ändert, z. B. Auswahlzustand (dBFS-THD, 04.12.2026) oder Anzeigeeinstellungen.
 - **Auch jede GUI-Nutzung** (REW-GUI, andere Oberflächen): Version, Einstellungen und Verarbeitungsschritte per Screenshot oder Export belegen, verborgenen Zustand (Auswahl, Anzeigeeinstellung) erfassen. Nicht Belegtes ist **OFFEN**.
+- **Pegelbezug** belegen: Bezugsgröße und Herkunft (z. B. dBFS, dBr, Full Scale, Grundton), Umrechnung, Zeitpunkt in der Kette, Ergebnis mit und ohne Bezugsumrechnung.
 - Ein Beleg für einen anderen Abrufweg oder Zustand zählt nicht. Ein unbelegter Punkt bedeutet: kein Vergleich wird gewertet (**OFFEN**).
 - Vor jedem Vergleich: zweimal abfragen (Rauschniveau), unabhängig berechnete Wahrheit und den alten Befund reproduzieren, bevor seine Ursache gesucht wird.
 
