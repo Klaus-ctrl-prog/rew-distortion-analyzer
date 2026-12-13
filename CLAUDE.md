@@ -27,6 +27,19 @@ Jeder Arbeitsschritt braucht einen ausdrücklichen Auftrag des Projektleiters. I
   Zeilenendung ändern (`.gitattributes` schützt sie als Binärdaten).
 - Das Repository ist öffentlich: keine Pfade, Gerätenamen, Seriennummern oder persönlichen Angaben in Fixtures, Tests, Doku oder Commits. Pfadfelder vor dem Einchecken anonymisieren.
 
+## Datengrundlage (FESTLEGUNG Projektleiter, 13.12.2026)
+
+Entscheidend ist, welche Daten REW bei der jeweiligen Auswertung tatsächlich verwendet hat. Vor jeder Prüfung und jedem Vergleich REW gegen eigene Rechnung:
+
+- **Werkzeugstand:** REW-Version, API-Version und SHA-256 von `GET /doc.json` festhalten und gegen den Stand der Festlegung vergleichen. Updates können still umstellen. Bei Abweichung gelten Ergebnisse nur für den alten Stand, bis ein Rückvergleich vorliegt.
+- **Datengrundlage belegt**, je Abfrage aus der echten Antwort:
+  - Endpunkt und alle Parameter (`unit`, `ppo`);
+  - die Verarbeitungsschritte von REW, getrennt und in Reihenfolge;
+  - Erzeugungsversion (`rew_version` der Messung) und Abrufversion;
+  - **Zustand in REW**, der die Antwort ändert, z. B. Auswahlzustand (dBFS-THD, 04.12.2026) oder Anzeigeeinstellungen.
+- Ein Beleg für einen anderen Abrufweg oder Zustand zählt nicht. Ein unbelegter Punkt bedeutet: kein Vergleich wird gewertet (**OFFEN**).
+- Vor jedem Vergleich: zweimal abfragen (Rauschniveau), unabhängig berechnete Wahrheit und den alten Befund reproduzieren, bevor seine Ursache gesucht wird.
+
 ## Kennzeichnung
 
 Aussagen immer als BESTÄTIGT, ABGELEITET, OFFEN oder FESTLEGUNG kennzeichnen.
