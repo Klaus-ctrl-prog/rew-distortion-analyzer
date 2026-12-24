@@ -46,7 +46,7 @@ def _interp(table, f):
         return table[fs[0]]
     if f >= fs[-1]:
         return table[fs[-1]]
-    for a, b in zip(fs, fs[1:]):
+    for a, b in zip(fs, fs[1:], strict=False):
         if a <= f <= b:
             w = (math.log(f) - math.log(a)) / (math.log(b) - math.log(a))
             return table[a] + w * (table[b] - table[a])

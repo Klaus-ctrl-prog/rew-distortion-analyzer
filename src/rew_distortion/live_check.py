@@ -99,7 +99,7 @@ def dbr_crosscheck(
     thd_devs: list[float] = []
     harm_devs: list[float] = []
     noise_devs: list[float] = []
-    for p, row in zip(curve.points, dbr.rows):
+    for p, row in zip(curve.points, dbr.rows, strict=False):
         n_harm = 0 if len(row) == 3 else len(row) - 4
         # Spalte 4 + (n − 2) gehört zu Hn; verlangt wird die lückenlose Menge {2..k} (§4 Regel 3).
         if row[0] != p.freq_hz or set(p.harmonics_dbfs) != set(range(2, 2 + n_harm)):
@@ -206,7 +206,7 @@ def fetch_chain_settings(*, port: int = DEFAULT_PORT, opener=None) -> dict:
     fs = docs["full_scale_vrms"]
     if not (isinstance(fs, dict) and is_finite_number(fs.get("value")) and fs["value"] > 0 and fs.get("unit") == "V"):
         raise InvalidDataLayoutError("full-scale-vrms: value/unit ungültig")
-    view = {
+    view: dict = {
         "input_polynomial": _polynomial_view(docs["input_polynomial"]),
         "output_polynomial": _polynomial_view(docs["output_polynomial"]),
         "generator_full_scale_vrms": float(fs["value"]),

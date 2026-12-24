@@ -195,11 +195,11 @@ def test_spl_offset_is_consistent_within_measurement_and_matches_one_candidate(m
     einer Messung konstant (Spreizung <= 2 · 0,0015 dB) und passt zu genau einem Kandidaten."""
     candidates_used = set()
     for uuid, _, pct, pts in measurements:
-        implied = [row[1] - p.fund_dbfs + _SQRT2_DB for p, row in zip(pts, pct.rows)]
+        implied = [row[1] - p.fund_dbfs + _SQRT2_DB for p, row in zip(pts, pct.rows, strict=True)]
         assert max(implied) - min(implied) <= 2 * SPL_TOL, f"Messung {uuid[:8]}: Offset nicht konstant"
         fits = []
         for c in SPL_OFFSET_CANDIDATES:
-            worst = max(abs(fund_spl(p.fund_dbfs, c) - row[1]) for p, row in zip(pts, pct.rows))
+            worst = max(abs(fund_spl(p.fund_dbfs, c) - row[1]) for p, row in zip(pts, pct.rows, strict=True))
             if worst <= SPL_TOL:
                 fits.append(c)
         assert len(fits) == 1, f"Messung {uuid[:8]}: passt zu {fits}"
@@ -210,11 +210,11 @@ def test_spl_offset_is_consistent_within_measurement_and_matches_one_candidate(m
 def test_spl_check_detects_one_db_formula_error(measurements):
     """Die Prüfung ist scharf: ein Formelfehler von ±1 dB ergibt einen Fehler über der Schranke."""
     for uuid, _, pct, pts in measurements:
-        implied = [row[1] - p.fund_dbfs + _SQRT2_DB for p, row in zip(pts, pct.rows)]
+        implied = [row[1] - p.fund_dbfs + _SQRT2_DB for p, row in zip(pts, pct.rows, strict=True)]
         center = sum(implied) / len(implied)
         best = min(SPL_OFFSET_CANDIDATES, key=lambda c: abs(c - center))
         for shift in (1.0, -1.0):
-            worst = max(abs(fund_spl(p.fund_dbfs, best) + shift - row[1]) for p, row in zip(pts, pct.rows))
+            worst = max(abs(fund_spl(p.fund_dbfs, best) + shift - row[1]) for p, row in zip(pts, pct.rows, strict=True))
             assert worst > SPL_TOL, f"Messung {uuid[:8]}: ±1 dB Fehler bleibt unerkannt"
 
 

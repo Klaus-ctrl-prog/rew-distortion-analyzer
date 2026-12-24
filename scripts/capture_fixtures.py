@@ -46,6 +46,7 @@ selbst ist nie COMPLETE (PENDING_CONFIRMATION).
 from __future__ import annotations
 
 import argparse
+from typing import BinaryIO
 import hashlib
 import http.client
 import json
@@ -301,7 +302,7 @@ class Journal:
     def __init__(self, path: Path):
         self.path = path
         self.errors: list = []  # Eintraege: strukturierte _err-Dicts oder feste Texte
-        self._f = open(path, "xb")  # Fehler hier -> Abbruch VOR jedem Request
+        self._f: BinaryIO | None = open(path, "xb")  # Fehler hier -> Abbruch VOR jedem Request
 
     def log(self, **event) -> None:
         event = {"t": now(), **event}
@@ -416,15 +417,20 @@ def fetch(entry: dict) -> bytes | None:
     except urllib.error.HTTPError as e:  # 3xx/4xx/5xx: Body ist lesbar (fp nie None)
         resp = e
     except http.client.HTTPException as e:  # vor OSError, da RemoteDisconnected auch OSError ist
-        return _fail(entry, "PROTOCOL_ERROR", e)
+        _fail(entry, "PROTOCOL_ERROR", e)
+        return None
     except urllib.error.URLError as e:
         if isinstance(e.reason, (socket.timeout, TimeoutError)):
-            return _fail(entry, "TIMEOUT", e)
-        return _fail(entry, "TRANSPORT_ERROR", e)
+            _fail(entry, "TIMEOUT", e)
+            return None
+        _fail(entry, "TRANSPORT_ERROR", e)
+        return None
     except (socket.timeout, TimeoutError) as e:
-        return _fail(entry, "TIMEOUT", e)
+        _fail(entry, "TIMEOUT", e)
+        return None
     except OSError as e:
-        return _fail(entry, "TRANSPORT_ERROR", e)
+        _fail(entry, "TRANSPORT_ERROR", e)
+        return None
 
     is_http_error = isinstance(resp, urllib.error.HTTPError)
     h = resp.headers
@@ -442,9 +448,11 @@ def fetch(entry: dict) -> bytes | None:
         body = bytes(e.partial or b"")
         entry["error"] = _err(e, "fetch_read")
     except (socket.timeout, TimeoutError) as e:
-        return _fail(entry, "TIMEOUT_DURING_READ", e)
+        _fail(entry, "TIMEOUT_DURING_READ", e)
+        return None
     except (http.client.HTTPException, OSError) as e:
-        return _fail(entry, "READ_ERROR", e)
+        _fail(entry, "READ_ERROR", e)
+        return None
 
     if partial:
         status = "INCOMPLETE_READ"
@@ -668,7 +676,7 @@ def is_git_candidate(e: dict) -> bool:
 
 def plan() -> list[dict]:
     """Die 29 geplanten Requests. Abbruch (CaptureAbort) vor jedem Request bei Abweichung."""
-    specs = [("version", None, "/version", "git_candidate", "00_version"),
+    specs: list[tuple[str, str | None, str, str, str]] = [("version", None, "/version", "git_candidate", "00_version"),
              ("measurement_list", None, "/measurements", "local_only", "00_measurements")]
     for nr, uuid, *_ in MEASUREMENTS:
         stem = f"{nr:02d}_{uuid}"
@@ -763,7 +771,7 @@ def run_request(entry: dict, root: Path, journal: Journal, state: dict) -> None:
         entry["validation_error"] = _err(e, "json_parse")
         set_status(entry, "validation_status", "JSON_ERROR")
         journal.log(event="validation", seq=seq, result="JSON_ERROR", detail=entry["validation_error"])
-        raise CaptureAbort(f"{path}: JSON nicht lesbar")
+        raise CaptureAbort(f"{path}: JSON nicht lesbar") from None
 
     # Schritt 7: fachliche Pruefung
     try:
@@ -772,12 +780,12 @@ def run_request(entry: dict, root: Path, journal: Journal, state: dict) -> None:
         entry["validation_error"] = sanitize(str(e))
         set_status(entry, "validation_status", "FAILED")
         journal.log(event="validation", seq=seq, result="FAILED", detail=entry["validation_error"])
-        raise CaptureAbort(f"{path}: {entry['validation_error']}")
+        raise CaptureAbort(f"{path}: {entry['validation_error']}") from None
     except (TypeError, ValueError, OverflowError) as e:
         entry["validation_error"] = _err(e, "validate")
         set_status(entry, "validation_status", "FAILED")
         journal.log(event="validation", seq=seq, result="FAILED", detail=entry["validation_error"])
-        raise CaptureAbort(f"{path}: Validierung {type(e).__name__}")
+        raise CaptureAbort(f"{path}: Validierung {type(e).__name__}") from None
     set_status(entry, "validation_status", "OK")
     journal.log(event="validation", seq=seq, result="OK")
 
@@ -817,7 +825,7 @@ def phase2_git_copies(entries: list, root: Path, journal: Journal) -> None:
             e["copy_error"] = _err(ex, "git_copy")
             set_status(e, "git_copy_status", "COPY_FAILED")
             journal.log(event="git_copy", seq=e["seq"], result="COPY_FAILED", detail=e["copy_error"])
-            raise CaptureAbort(f"Kopie fehlgeschlagen (seq {e['seq']})")
+            raise CaptureAbort(f"Kopie fehlgeschlagen (seq {e['seq']})") from None
         set_status(e, "git_copy_status", "COPIED_VERIFIED")
         journal.log(event="git_copy", seq=e["seq"], result="COPIED_VERIFIED", copy_file=e["copy_file"])
         if journal.errors:

@@ -92,7 +92,7 @@ def parse_distortion(raw: bytes, unit: str) -> DistortionTable:
         rows.append(tuple(float(x) for x in r))
 
     freqs = [r[0] for r in rows]
-    if any(a >= b for a, b in zip(freqs, freqs[1:])):
+    if any(a >= b for a, b in zip(freqs, freqs[1:], strict=False)):
         raise InvalidValueError("Frequenzen nicht streng steigend (Code OFFEN, siehe Modulkopf)")
     return DistortionTable(unit=unit, rows=tuple(rows))
 
@@ -108,17 +108,17 @@ def combine_units(dbfs: DistortionTable, pct: DistortionTable) -> tuple[Distorti
     if dbfs.freqs != pct.freqs or [len(r) for r in dbfs.rows] != [len(r) for r in pct.rows]:
         raise UnitMismatchError()
     points = []
-    for d, p in zip(dbfs.rows, pct.rows):
+    for d, p in zip(dbfs.rows, pct.rows, strict=False):
         points.append(
             DistortionPoint(
                 freq_hz=d[0],
                 fund_dbfs=d[1],
                 rew_thd_dbfs_raw=d[2],
                 noise_dbfs=d[3],
-                harmonics_dbfs={n: v for n, v in zip(range(2, 2 + len(d) - 4), d[4:])},
+                harmonics_dbfs={n: v for n, v in zip(range(2, 2 + len(d) - 4), d[4:], strict=False)},
                 rew_thd_pct=p[2],
                 rew_noise_pct=p[3],
-                rew_harmonics_pct={n: v for n, v in zip(range(2, 2 + len(p) - 4), p[4:])},
+                rew_harmonics_pct={n: v for n, v in zip(range(2, 2 + len(p) - 4), p[4:], strict=False)},
             )
         )
     return tuple(points)

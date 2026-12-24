@@ -59,7 +59,7 @@ def fund_at(points: Sequence[DistortionPoint], freq_hz: float) -> float | None:
     Interpolation ist ABGELEITET (Raster ppo = 3, §9 Nr. 18 OFFEN). Außerhalb des Rasters: None.
     """
     freqs = [p.freq_hz for p in points]
-    if any(b <= a for a, b in zip(freqs, freqs[1:])):
+    if any(b <= a for a, b in zip(freqs, freqs[1:], strict=False)):
         raise ValueError("Frequenzen nicht streng steigend")
     if not freqs or freq_hz < freqs[0] or freq_hz > freqs[-1]:
         return None

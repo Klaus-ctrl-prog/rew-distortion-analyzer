@@ -1,5 +1,6 @@
 """Qualitätsregeln (Spezifikation 1.3, §5.2, §6, §8.4). Die NOISE_LIMITED-Schwelle ist OFFEN und wird übergeben."""
 
+from typing import Any
 import dataclasses
 
 import pytest
@@ -28,7 +29,7 @@ from synthetic import make_source
 
 
 def _pt(**kw) -> DistortionPoint:
-    base = dict(freq_hz=1000.0, fund_dbfs=-60.0, noise_dbfs=-100.0, rew_thd_pct=0.0,
+    base: dict[str, Any] = dict(freq_hz=1000.0, fund_dbfs=-60.0, noise_dbfs=-100.0, rew_thd_pct=0.0,
                 rew_noise_pct=0.0, rew_thd_dbfs_raw=0.0)
     base.update(kw)
     return DistortionPoint(**base)
