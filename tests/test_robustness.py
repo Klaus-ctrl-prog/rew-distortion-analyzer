@@ -6,6 +6,7 @@ log10(0)-Fehler darf entstehen. Es wird keine Plausibilitätsgrenze festgelegt (
 """
 
 
+from typing import Any
 import pytest
 from rew_distortion.analysis import analyze_point
 from rew_distortion.exceptions import InvalidDataLayoutError, InvalidValueError, UnsupportedTypeError
@@ -55,7 +56,7 @@ def test_oversized_optional_offset_becomes_no_calibration_material():
 # --- N2: extreme dBFS-Werte ---
 
 def _extreme_point(**kw) -> DistortionPoint:
-    base = dict(freq_hz=1000.0, fund_dbfs=0.0, noise_dbfs=-100.0, rew_thd_pct=1.0, rew_noise_pct=0.1,
+    base: dict[str, Any] = dict(freq_hz=1000.0, fund_dbfs=0.0, noise_dbfs=-100.0, rew_thd_pct=1.0, rew_noise_pct=0.1,
                 rew_thd_dbfs_raw=-40.0, harmonics_dbfs={2: -50.0}, rew_harmonics_pct={2: 0.3})
     base.update(kw)
     return DistortionPoint(**base)

@@ -83,4 +83,6 @@ def spl_values(curve: DistortionCurve) -> tuple[float, ...] | None:
     if not spl_output_allowed(curve.quality_flags):
         return None
     offset = curve.source.spl_offset_db
+    if offset is None:
+        return None
     return tuple(fund_spl(p.fund_dbfs, offset) for p in curve.points)

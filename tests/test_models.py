@@ -1,5 +1,6 @@
 """Datenmodelle (Spezifikation 1.3, §3)."""
 
+from typing import Any
 import dataclasses
 
 import pytest
@@ -11,7 +12,7 @@ from synthetic import SYNTH_UUID, TS, make_source
 
 
 def _point(freq: float, **kw) -> DistortionPoint:
-    base = dict(freq_hz=freq, fund_dbfs=-60.0, noise_dbfs=-90.0, rew_thd_pct=1.0,
+    base: dict[str, Any] = dict(freq_hz=freq, fund_dbfs=-60.0, noise_dbfs=-90.0, rew_thd_pct=1.0,
                 rew_noise_pct=0.1, rew_thd_dbfs_raw=-40.0)
     base.update(kw)
     return DistortionPoint(**base)
@@ -61,7 +62,8 @@ def _source_with_query(side: str, query: str):
     """Quelle mit einem der beiden Distortion-Pfade; ``query`` steht nach ``unit=…`` (leer = kein Zusatz)."""
     path = f"/measurements/{SYNTH_UUID}/distortion?unit={_UNIT[side]}" + (f"&{query}" if query else "")
     raw = RawResponse.from_bytes(path, 200, TS, b"{}")
-    return dataclasses.replace(make_source(), **{_FIELD[side]: raw})
+    changes: dict[str, Any] = {_FIELD[side]: raw}
+    return dataclasses.replace(make_source(), **changes)
 
 
 @pytest.mark.parametrize("side", ["dbfs", "pct"])

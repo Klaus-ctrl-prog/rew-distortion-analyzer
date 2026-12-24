@@ -184,7 +184,7 @@ class DistortionCurve:
         if not self.points:
             raise InvalidDataLayoutError("Kurve ohne Punkte")
         freqs = [p.freq_hz for p in self.points]
-        if any(a >= b for a, b in zip(freqs, freqs[1:])):
+        if any(a >= b for a, b in zip(freqs, freqs[1:], strict=False)):
             raise InvalidValueError("Frequenzen müssen streng steigen")
 
     @property

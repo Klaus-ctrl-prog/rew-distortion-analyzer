@@ -8,11 +8,12 @@ Stattdessen gilt INVALID_VALUE. Eine Plausibilitätsgrenze für dBFS-Werte wird 
 from __future__ import annotations
 
 import math
+from typing import TypeGuard
 
 from .exceptions import InvalidValueError
 
 
-def is_finite_number(x: object) -> bool:
+def is_finite_number(x: object) -> TypeGuard[int | float]:
     """True für endliche int/float ohne bool. Übergroße Ganzzahlen sind nicht darstellbar, also nicht endlich (N1)."""
     if isinstance(x, bool) or not isinstance(x, (int, float)):
         return False
