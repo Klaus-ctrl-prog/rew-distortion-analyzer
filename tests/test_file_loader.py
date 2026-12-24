@@ -16,7 +16,11 @@ import rew_distortion.sources.file_loader as file_loader
 from rew_distortion.exceptions import RewDistortionError
 from rew_distortion.provenance import RawResponse
 from rew_distortion.sources.assemble import assemble_measurement
-from rew_distortion.sources.file_loader import _is_link_or_reparse, load_file_curve, load_file_measurement
+from rew_distortion.sources.file_loader import (
+    _is_link_or_reparse,
+    load_file_curve,
+    load_file_measurement,
+)
 from rew_distortion.sources.public_view import public_view
 from synthetic import SYNTH_UUID, TS, distortion_bytes, summary_bytes
 
@@ -157,7 +161,9 @@ def test_missing_role_is_layout_error(tmp_path):
 
 def test_uppercase_uuid_is_layout_error_not_mismatch(tmp_path):
     # SYNTH_UUID besteht nur aus Ziffern; hier eine UUID mit Buchstaben, damit .upper() wirkt.
-    write_measurement(tmp_path, manifest_doc=manifest_for(uuid="0000000a-0000-4000-8000-000000000001".upper()))
+    write_measurement(
+        tmp_path, manifest_doc=manifest_for(uuid="0000000a-0000-4000-8000-000000000001".upper())
+    )
     with pytest.raises(RewDistortionError) as exc:
         load_file_measurement(tmp_path)
     assert _code(exc) == "INVALID_DATA_LAYOUT"
@@ -183,7 +189,8 @@ def test_manifest_file_names_rejected(tmp_path, bad):
 # --- Größenlimits -------------------------------------------------------------------------------
 
 def test_invalid_name_in_later_role_wins_over_earlier_file_error(tmp_path):
-    # Frühere Rolle fehlt (würde FILE_UNREADABLE liefern); spätere Rolle hat einen unzulässigen Namen.
+    # Frühere Rolle fehlt (würde FILE_UNREADABLE liefern); spätere Rolle hat einen unzulässigen
+    # Namen.
     doc = manifest_for()
     doc["responses"]["distortion_pct"]["file"] = "NUL"
     write_measurement(tmp_path, manifest_doc=doc)
@@ -261,8 +268,13 @@ def test_reparse_attribute_on_response_file_is_not_regular(tmp_path, monkeypatch
     def fake_lstat(path, *args, **kwargs):
         st = real_lstat(path, *args, **kwargs)
         if os.fspath(path) == target:
-            return SimpleNamespace(st_mode=st.st_mode, st_file_attributes=_REPARSE, st_dev=st.st_dev,
-                                   st_ino=st.st_ino, st_size=st.st_size)
+            return SimpleNamespace(
+                st_mode=st.st_mode,
+                st_file_attributes=_REPARSE,
+                st_dev=st.st_dev,
+                st_ino=st.st_ino,
+                st_size=st.st_size,
+            )
         return st
 
     monkeypatch.setattr(file_loader.os, "lstat", fake_lstat)
@@ -272,7 +284,8 @@ def test_reparse_attribute_on_response_file_is_not_regular(tmp_path, monkeypatch
 
 
 def test_symlink_pointing_outside_is_not_regular(tmp_path):
-    # Link-Prüfung vor Pfadauflösung: ein Link nach außen ergibt FILE_NOT_REGULAR, nicht FILE_PATH_REJECTED.
+    # Link-Prüfung vor Pfadauflösung: ein Link nach außen ergibt FILE_NOT_REGULAR, nicht
+    # FILE_PATH_REJECTED.
     root = tmp_path / "messung"
     root.mkdir()
     write_measurement(root)
@@ -397,7 +410,9 @@ def test_assemble_rejects_wrong_fixed_path(tmp_path, role):
     write_measurement(tmp_path)
     responses = dict(load_file_measurement(tmp_path).responses)
     original = responses[role]
-    responses[role] = RawResponse.from_bytes("/falsch", None, TS, original.raw_bytes, source_kind="file")
+    responses[role] = RawResponse.from_bytes(
+        "/falsch", None, TS, original.raw_bytes, source_kind="file"
+    )
     with pytest.raises(RewDistortionError) as exc:
         assemble_measurement(responses, uuid=SYNTH_UUID)
     assert _code(exc) == "INVALID_DATA_LAYOUT"

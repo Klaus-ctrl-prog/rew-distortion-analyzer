@@ -18,20 +18,37 @@ UC = "00000000-0000-4000-8000-000000000013"
 VERSION = b'{"message": "5.40 Beta 135 API 0.9.8"}'
 # H2 und H3 vorhanden, damit ein Harmonischenprofil entsteht (ohne Profil gibt es keine ΔTHD).
 # dBFS- und Prozentzeilen haben dieselbe Länge (§4 Regel 4).
-ROWS_PCT = [[20.0, -6.0, 1.0, 0.01, 0.9, 0.3], [200.0, -6.0, 1.0, 0.01, 0.9, 0.3], [1000.0, -6.0, 1.0, 0.01, 0.8, 0.3]]
-ROWS_A = [[20.0, -6.0, -40.0, -80.0, -41.0, -50.0], [200.0, -6.0, -40.0, -80.0, -41.0, -50.0],
-          [1000.0, -6.0, -40.0, -80.0, -42.0, -50.0]]
-ROWS_B = [[20.0, -6.0, -40.0, -80.0, -41.0, -50.0], [200.0, -6.0, -40.0, -80.0, -37.0, -50.0],
-          [1000.0, -6.0, -40.0, -80.0, -42.0, -50.0]]
+ROWS_PCT = [
+    [20.0, -6.0, 1.0, 0.01, 0.9, 0.3],
+    [200.0, -6.0, 1.0, 0.01, 0.9, 0.3],
+    [1000.0, -6.0, 1.0, 0.01, 0.8, 0.3],
+]
+ROWS_A = [
+    [20.0, -6.0, -40.0, -80.0, -41.0, -50.0],
+    [200.0, -6.0, -40.0, -80.0, -41.0, -50.0],
+    [1000.0, -6.0, -40.0, -80.0, -42.0, -50.0],
+]
+ROWS_B = [
+    [20.0, -6.0, -40.0, -80.0, -41.0, -50.0],
+    [200.0, -6.0, -40.0, -80.0, -37.0, -50.0],
+    [1000.0, -6.0, -40.0, -80.0, -42.0, -50.0],
+]
 
 
 def _dir(root, uuid: str, rows_dbfs, rows_pct=ROWS_PCT) -> str:
     root.mkdir(parents=True, exist_ok=True)
-    files = {"version": "version.json", "measurement_list": "list.json", "summary": "summary.json",
-             "distortion_dbfs": "dbfs.json", "distortion_pct": "pct.json"}
+    files = {
+        "version": "version.json",
+        "measurement_list": "list.json",
+        "summary": "summary.json",
+        "distortion_dbfs": "dbfs.json",
+        "distortion_pct": "pct.json",
+    }
     bodies = {
         "version": VERSION,
-        "measurement_list": json.dumps({"1": {"uuid": uuid, "title": "synthetisch"}}).encode("utf-8"),
+        "measurement_list": json.dumps({"1": {"uuid": uuid, "title": "synthetisch"}}).encode(
+            "utf-8"
+        ),
         "summary": summary_bytes(uuid=uuid),
         "distortion_dbfs": distortion_bytes(rows_dbfs, "dBFS"),
         "distortion_pct": distortion_bytes(rows_pct, "percent"),
@@ -161,11 +178,16 @@ def test_report_flags_grid_mismatch(curves):
 
 def test_report_flags_harmonic_set_mismatch(curves):
     from dataclasses import replace
+
     a, b, _ = curves
     changed = []
     for p in b.points:
         if p.freq_hz == 200.0:
-            k = max(p.harmonics_dbfs)  # höchste Harmonische fehlt bei 200 Hz; die Menge bleibt lückenlos ab 2 (sonst INVALID_DATA_LAYOUT)
+            k = max(
+                p.harmonics_dbfs
+            # höchste Harmonische fehlt bei 200 Hz; die Menge bleibt lückenlos ab 2 (sonst
+            # INVALID_DATA_LAYOUT)
+            )
             hs = {n: v for n, v in p.harmonics_dbfs.items() if n != k}
             hp = {n: v for n, v in p.rew_harmonics_pct.items() if n != k}
             p = replace(p, harmonics_dbfs=hs, rew_harmonics_pct=hp)
@@ -214,7 +236,9 @@ API_BASE = f"http://127.0.0.1:{DEFAULT_PORT}"
 
 
 def _patch_api(monkeypatch, *pairs):
-    """pairs: (uuid, rows_dbfs) je Messung. Ersetzt den Standard-Opener durch einen Fake mit allen Antworten."""
+    """pairs: (uuid, rows_dbfs) je Messung. Ersetzt den Standard-Opener durch einen Fake mit
+    allen Antworten.
+    """
     table = {}
     entries = {}
     for uuid, rows in pairs:
@@ -257,7 +281,18 @@ def test_uuid_mode_uses_only_get_on_localhost(tmp_path, monkeypatch):
 
 
 def test_uuid_mode_refuses_mixing_without_paths(tmp_path, capsys):
-    rc = main(["--reference-uuid", UA, "--uuid", UB, "--reference", str(tmp_path), "--out", str(tmp_path / "o")])
+    rc = main(
+        [
+            "--reference-uuid",
+            UA,
+            "--uuid",
+            UB,
+            "--reference",
+            str(tmp_path),
+            "--out",
+            str(tmp_path / "o"),
+        ]
+    )
     assert rc == 2
     err = capsys.readouterr().err
     assert "MODE_MIXED" in err and str(tmp_path) not in err
@@ -342,7 +377,9 @@ def test_uuid_mode_output_has_no_title_and_refuses_fixtures(tmp_path, monkeypatc
     _patch_api(monkeypatch, (UA, ROWS_A), (UB, ROWS_B))
     out = tmp_path / "o"
     assert main(["--reference-uuid", UA, "--uuid", UB, "--out", str(out)]) == 0
-    text = (out / "vergleich.json").read_text(encoding="utf-8") + (out / "vergleich.md").read_text(encoding="utf-8")
+    text = (out / "vergleich.json").read_text(encoding="utf-8") + (out / "vergleich.md").read_text(
+        encoding="utf-8"
+    )
     assert "synthetisch" not in text and str(tmp_path) not in text
     fixtures_out = tmp_path / "tests" / "fixtures" / "x"
     assert main(["--reference-uuid", UA, "--uuid", UB, "--out", str(fixtures_out)]) == 2

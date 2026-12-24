@@ -31,10 +31,16 @@ from rew_distortion.validation.consistency import (
 
 def _pt(harm: dict, fund=-60.0, noise=-100.0, rew_thd=None, rew_thd_dbfs=0.0) -> DistortionPoint:
     if rew_thd is None:
-        rew_thd = 100 * math.sqrt(sum(amplitude(h, fund) ** 2 for h in harm.values())) if harm else 0.0
+        rew_thd = (
+            100 * math.sqrt(sum(amplitude(h, fund) ** 2 for h in harm.values())) if harm else 0.0
+        )
     return DistortionPoint(
-        freq_hz=1000.0, fund_dbfs=fund, noise_dbfs=noise, rew_thd_pct=rew_thd,
-        rew_noise_pct=noise_pct(noise, fund), rew_thd_dbfs_raw=rew_thd_dbfs,
+        freq_hz=1000.0,
+        fund_dbfs=fund,
+        noise_dbfs=noise,
+        rew_thd_pct=rew_thd,
+        rew_noise_pct=noise_pct(noise, fund),
+        rew_thd_dbfs_raw=rew_thd_dbfs,
         harmonics_dbfs=harm,
         rew_harmonics_pct={n: hn_pct(h, fund) for n, h in harm.items()},
     )
@@ -55,7 +61,9 @@ def test_thd_from_amplitudes_is_rss():
 
 def test_thd_subset():
     amps = {2: 0.1, 3: 0.2, 4: 0.3}
-    assert thd_pct_from_amplitudes(amps, frozenset({2, 4})) == pytest.approx(100 * math.sqrt(0.01 + 0.09))
+    assert thd_pct_from_amplitudes(amps, frozenset({2, 4})) == pytest.approx(
+        100 * math.sqrt(0.01 + 0.09)
+    )
 
 
 def test_thd_db_formula():
@@ -143,13 +151,19 @@ def test_no_profile_without_harmonics():
 
 
 def test_comparison_recomputes_on_common_set():
-    full = harmonic_profile(_pt({2: -70.0, 3: -75.0, 4: -80.0, 5: -85.0, 6: -90.0, 7: -95.0, 8: -100.0, 9: -105.0}))
+    full = harmonic_profile(
+        _pt({2: -70.0, 3: -75.0, 4: -80.0, 5: -85.0, 6: -90.0, 7: -95.0, 8: -100.0, 9: -105.0})
+    )
     short = harmonic_profile(_pt({2: -70.0, 3: -75.0, 4: -80.0}))
     cmp = compare_profiles(full, short)
     assert HARMONIC_SET_MISMATCH in cmp.flags
     assert cmp.common == frozenset({2, 3, 4})
-    assert cmp.thd_pct_first == pytest.approx(thd_pct_from_amplitudes(full.amplitudes, frozenset({2, 3, 4})))
-    assert cmp.thd_pct_second == pytest.approx(thd_pct_from_amplitudes(short.amplitudes, frozenset({2, 3, 4})))
+    assert cmp.thd_pct_first == pytest.approx(
+        thd_pct_from_amplitudes(full.amplitudes, frozenset({2, 3, 4}))
+    )
+    assert cmp.thd_pct_second == pytest.approx(
+        thd_pct_from_amplitudes(short.amplitudes, frozenset({2, 3, 4}))
+    )
     assert abs(sum(cmp.shares_first.values()) - 1) <= 1e-12
     assert cmp.even_first is not None and cmp.h2_h3_db_first is not None
 

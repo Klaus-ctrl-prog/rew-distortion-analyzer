@@ -50,10 +50,22 @@ def test_crosscheck_flags_thd_harmonic_and_noise():
 
 
 def test_crosscheck_row_without_harmonics_is_not_compared():
-    table = make_table({
-        "distortion_dbfs": (200, distortion_bytes([[20.0, -6.0, 0.0, -80.0], [1000.0, -6.0, -40.0, -80.0, -42.0]], "dBFS")),
-        "distortion_pct": (200, distortion_bytes([[20.0, -6.0, 0.0, 0.01], [1000.0, -6.0, 1.0, 0.01, 0.8]], "percent")),
-    })
+    table = make_table(
+        {
+            "distortion_dbfs": (
+                200,
+                distortion_bytes(
+                    [[20.0, -6.0, 0.0, -80.0], [1000.0, -6.0, -40.0, -80.0, -42.0]], "dBFS"
+                ),
+            ),
+            "distortion_pct": (
+                200,
+                distortion_bytes(
+                    [[20.0, -6.0, 0.0, 0.01], [1000.0, -6.0, 1.0, 0.01, 0.8]], "percent"
+                ),
+            ),
+        }
+    )
     curve = fetch_measurement(U, opener=FakeOpener(table))
     r = lc.dbr_crosscheck(curve, _dbr([[20.0, 90.0, -74.0], DBR_OK[1]]))
     assert r["points_compared"] == 1 and r["points"][0]["compared"] is False
@@ -95,7 +107,9 @@ def _settings_table(**over):
     neutral = {"compensations": {"2": {"polyCoefficients": [1.0], "polyPhases": [0.0]}}}
     docs = {
         "input_polynomial": neutral,
-        "output_polynomial": {"compensations": {"48000": {"polyCoefficients": [1.0], "polyPhases": [0.0]}}},
+        "output_polynomial": {
+            "compensations": {"48000": {"polyCoefficients": [1.0], "polyPhases": [0.0]}}
+        },
         "full_scale_vrms": {"value": 1.0, "unit": "V"},
         "input_cal": {
             "currentInputSelection": "Geraetename",
@@ -120,7 +134,9 @@ def test_settings_whitelist_without_paths_or_device_names():
     assert s["flags"] == [lc.SETTINGS_AT_QUERY_TIME]
 
 
-@pytest.mark.parametrize("coeffs,phases", [([1.0, 0.01], [0.0, 0.0]), ([0.9], [0.0]), ([1.0], [5.0])])
+@pytest.mark.parametrize(
+    "coeffs,phases", [([1.0, 0.01], [0.0, 0.0]), ([0.9], [0.0]), ([1.0], [5.0])]
+)
 def test_settings_polynomial_active(coeffs, phases):
     poly = {"compensations": {"2": {"polyCoefficients": coeffs, "polyPhases": phases}}}
     s = lc.fetch_chain_settings(opener=FakeOpener(_settings_table(input_polynomial=poly)))
@@ -128,18 +144,27 @@ def test_settings_polynomial_active(coeffs, phases):
 
 
 def test_settings_polynomial_with_zero_higher_terms_is_neutral():
-    poly = {"compensations": {"2": {"polyCoefficients": [1.0, 0.0, 0.0], "polyPhases": [0.0, 0.0, 0.0]}}}
+    poly = {
+        "compensations": {"2": {"polyCoefficients": [1.0, 0.0, 0.0], "polyPhases": [0.0, 0.0, 0.0]}}
+    }
     s = lc.fetch_chain_settings(opener=FakeOpener(_settings_table(input_polynomial=poly)))
     assert lc.POLYNOMIAL_ACTIVE not in s["flags"]
 
 
-@pytest.mark.parametrize("over", [
-    {"full_scale_vrms": {"value": 1.0, "unit": "mV"}},
-    {"full_scale_vrms": {"value": "1"}},
-    {"input_polynomial": {"x": 1}},
-    {"output_polynomial": {"compensations": {"1": {"polyCoefficients": ["a"], "polyPhases": []}}}},
-    {"input_cal": []},
-])
+@pytest.mark.parametrize(
+    "over",
+    [
+        {"full_scale_vrms": {"value": 1.0, "unit": "mV"}},
+        {"full_scale_vrms": {"value": "1"}},
+        {"input_polynomial": {"x": 1}},
+        {
+            "output_polynomial": {
+                "compensations": {"1": {"polyCoefficients": ["a"], "polyPhases": []}}
+            }
+        },
+        {"input_cal": []},
+    ],
+)
 def test_settings_invalid_layout(over):
     with pytest.raises(InvalidDataLayoutError):
         lc.fetch_chain_settings(opener=FakeOpener(_settings_table(**over)))
@@ -154,7 +179,11 @@ def test_cli_argument_errors(tmp_path):
 
 
 def test_cli_end_to_end(tmp_path, monkeypatch):
-    table = {**make_table(), BASE + lc.dbr_path(U): (200, distortion_bytes(DBR_OK, "dBr")), **_settings_table()}
+    table = {
+        **make_table(),
+        BASE + lc.dbr_path(U): (200, distortion_bytes(DBR_OK, "dBr")),
+        **_settings_table(),
+    }
     monkeypatch.setattr(lc, "_default_opener", lambda: FakeOpener(table))
     monkeypatch.setattr("rew_distortion.sources.rew_api._default_opener", lambda: FakeOpener(table))
     assert lc.main(["--uuid", U, "--settings", "--out", str(tmp_path)]) == 0
@@ -177,15 +206,30 @@ def test_cli_api_unavailable(tmp_path, monkeypatch, capsys):
 # --- Review-Nachbesserungen PR #9 ---------------------------------------------------------
 
 
-@pytest.mark.parametrize("over", [
-    {"input_polynomial": {"compensations": {}}},
-    {"input_polynomial": {"compensations": {"Mikrofon C:/x": {"polyCoefficients": [1.0], "polyPhases": [0.0]}}}},
-    {"input_polynomial": {"compensations": {"2": {"polyCoefficients": [], "polyPhases": []}}}},
-    {"input_polynomial": {"compensations": {"2": {"polyCoefficients": [1.0, 0.0], "polyPhases": [0.0]}}}},
-    {"input_polynomial": {"compensations": {"2": {"polyCoefficients": [True], "polyPhases": [0.0]}}}},
-    {"full_scale_vrms": {"value": 0, "unit": "V"}},
-    {"full_scale_vrms": {"value": -5.0, "unit": "V"}},
-])
+@pytest.mark.parametrize(
+    "over",
+    [
+        {"input_polynomial": {"compensations": {}}},
+        {
+            "input_polynomial": {
+                "compensations": {"Mikrofon C:/x": {"polyCoefficients": [1.0], "polyPhases": [0.0]}}
+            }
+        },
+        {"input_polynomial": {"compensations": {"2": {"polyCoefficients": [], "polyPhases": []}}}},
+        {
+            "input_polynomial": {
+                "compensations": {"2": {"polyCoefficients": [1.0, 0.0], "polyPhases": [0.0]}}
+            }
+        },
+        {
+            "input_polynomial": {
+                "compensations": {"2": {"polyCoefficients": [True], "polyPhases": [0.0]}}
+            }
+        },
+        {"full_scale_vrms": {"value": 0, "unit": "V"}},
+        {"full_scale_vrms": {"value": -5.0, "unit": "V"}},
+    ],
+)
 def test_settings_fail_closed_after_review(over):
     with pytest.raises(InvalidDataLayoutError):
         lc.fetch_chain_settings(opener=FakeOpener(_settings_table(**over)))
@@ -193,8 +237,11 @@ def test_settings_fail_closed_after_review(over):
 
 @pytest.mark.parametrize("value", ["C:/x", {"p": "C:/x"}, ["C:/x"], 1])
 def test_settings_non_bool_flags_are_not_echoed(value):
-    cal = {"separateCalFileForEachInput": False, "inputDeviceIsCWeighted": value,
-           "calDataAllInputs": {"calFilePath": "", "dBFSAt94dBSPL": -20.0, "fullScaleSineVrms": 1.0}}
+    cal = {
+        "separateCalFileForEachInput": False,
+        "inputDeviceIsCWeighted": value,
+        "calDataAllInputs": {"calFilePath": "", "dBFSAt94dBSPL": -20.0, "fullScaleSineVrms": 1.0},
+    }
     s = lc.fetch_chain_settings(opener=FakeOpener(_settings_table(input_cal=cal)))
     assert s["input_cal"]["input_c_weighted"] is None
     assert "C:/x" not in json.dumps(s)
@@ -202,8 +249,14 @@ def test_settings_non_bool_flags_are_not_echoed(value):
 
 @pytest.mark.parametrize("separate", [True, None, "C:/x"])
 def test_settings_per_input_cal_not_evaluated(separate):
-    cal = {"separateCalFileForEachInput": separate,
-           "calDataAllInputs": {"calFilePath": "C:/x", "dBFSAt94dBSPL": -20.0, "fullScaleSineVrms": 1.0}}
+    cal = {
+        "separateCalFileForEachInput": separate,
+        "calDataAllInputs": {
+            "calFilePath": "C:/x",
+            "dBFSAt94dBSPL": -20.0,
+            "fullScaleSineVrms": 1.0,
+        },
+    }
     view = lc.fetch_chain_settings(opener=FakeOpener(_settings_table(input_cal=cal)))["input_cal"]
     assert view["cal_not_evaluated"] is True
     assert "dbfs_at_94db_spl" not in view and "cal_file_set" not in view
@@ -218,14 +271,32 @@ def test_own_thd_extreme_values_stay_finite(h):
 
 
 def test_crosscheck_maps_columns_by_harmonic_number():
-    table = make_table({
-        "distortion_dbfs": (200, distortion_bytes([[20.0, -6.0, -40.0, -80.0, -41.0, -51.0],
-                                                    [1000.0, -6.0, -40.0, -80.0, -42.0, -52.0]], "dBFS")),
-        "distortion_pct": (200, distortion_bytes([[20.0, -6.0, 1.0, 0.01, 0.9, 0.3],
-                                                   [1000.0, -6.0, 1.0, 0.01, 0.8, 0.2]], "percent")),
-    })
+    table = make_table(
+        {
+            "distortion_dbfs": (
+                200,
+                distortion_bytes(
+                    [
+                        [20.0, -6.0, -40.0, -80.0, -41.0, -51.0],
+                        [1000.0, -6.0, -40.0, -80.0, -42.0, -52.0],
+                    ],
+                    "dBFS",
+                ),
+            ),
+            "distortion_pct": (
+                200,
+                distortion_bytes(
+                    [[20.0, -6.0, 1.0, 0.01, 0.9, 0.3], [1000.0, -6.0, 1.0, 0.01, 0.8, 0.2]],
+                    "percent",
+                ),
+            ),
+        }
+    )
     curve = fetch_measurement(U, opener=FakeOpener(table))
-    rows = [[20.0, 90.0, -34.586, -74.0, -35.0, -45.0], [1000.0, 90.0, -35.586, -74.0, -45.0, -36.0]]
+    rows = [
+        [20.0, 90.0, -34.586, -74.0, -35.0, -45.0],
+        [1000.0, 90.0, -35.586, -74.0, -45.0, -36.0],
+    ]
     pts = lc.dbr_crosscheck(curve, _dbr(rows))["points"]
     assert pts[0]["flags"] == []  # H2 −35, H3 −45 an der richtigen Spalte
     assert lc.REW_HARMONIC_DBR_INCONSISTENT in pts[1]["flags"]  # H2/H3 vertauscht

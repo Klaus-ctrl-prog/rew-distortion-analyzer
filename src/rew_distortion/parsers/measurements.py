@@ -95,7 +95,8 @@ def parse_summary(
         timing_reference=optional_string(doc, "timingReference"),
         signal_to_noise_db=optional_number(doc, "signalToNoisedB"),
     )
-    # N19 (Runde 4-Entscheidung 3): nicht endliche optionale Werte sind Platzhalter (NaN/Infinity aus REW).
+    # N19 (Runde 4-Entscheidung 3): nicht endliche optionale Werte sind Platzhalter (NaN/Infinity
+    # aus REW).
     placeholders = tuple(
         name for name in ("spl_offset_db", "signal_to_noise_db")
         if getattr(info, name) is not None and not is_finite_number(getattr(info, name))

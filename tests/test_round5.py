@@ -149,16 +149,26 @@ def _raw_list(path, body, placeholder=False):
 
 
 def test_nan_optional_metadata_is_marked_as_placeholder_by_parser():
-    summary = summary_bytes().replace(b'"splOffsetdB": 120.0', b'"splOffsetdB": NaN') \
-                             .replace(b'"soundcardCalPath": "No cal file"',
-                                      b'"soundcardCalPath": "No cal file", "signalToNoisedB": NaN')
+    summary = (
+        summary_bytes()
+        .replace(b'"splOffsetdB": 120.0', b'"splOffsetdB": NaN')
+        .replace(
+            b'"soundcardCalPath": "No cal file"',
+            b'"soundcardCalPath": "No cal file", "signalToNoisedB": NaN',
+        )
+    )
     ref, src = parse_summary(
         RawResponse.from_bytes(f"/measurements/{SYNTH_UUID}", 200, TS, summary),
         raw_version=_raw_list("/version", b"{}"),
         raw_measurement_list=_raw_list("/measurements", b"{}"),
-        raw_distortion_dbfs=_raw_list(f"/measurements/{SYNTH_UUID}/distortion?unit=dBFS&ppo=3", b"{}"),
-        raw_distortion_pct=_raw_list(f"/measurements/{SYNTH_UUID}/distortion?unit=percent&ppo=3", b"{}"),
-        api_version="0.9.8", ppo=3,
+        raw_distortion_dbfs=_raw_list(
+            f"/measurements/{SYNTH_UUID}/distortion?unit=dBFS&ppo=3", b"{}"
+        ),
+        raw_distortion_pct=_raw_list(
+            f"/measurements/{SYNTH_UUID}/distortion?unit=percent&ppo=3", b"{}"
+        ),
+        api_version="0.9.8",
+        ppo=3,
     )
     assert set(src.placeholder_fields) == {"spl_offset_db", "signal_to_noise_db"}
 
@@ -168,9 +178,14 @@ def test_regular_metadata_is_not_marked_as_placeholder():
         RawResponse.from_bytes(f"/measurements/{SYNTH_UUID}", 200, TS, summary_bytes()),
         raw_version=_raw_list("/version", b"{}"),
         raw_measurement_list=_raw_list("/measurements", b"{}"),
-        raw_distortion_dbfs=_raw_list(f"/measurements/{SYNTH_UUID}/distortion?unit=dBFS&ppo=3", b"{}"),
-        raw_distortion_pct=_raw_list(f"/measurements/{SYNTH_UUID}/distortion?unit=percent&ppo=3", b"{}"),
-        api_version="0.9.8", ppo=3,
+        raw_distortion_dbfs=_raw_list(
+            f"/measurements/{SYNTH_UUID}/distortion?unit=dBFS&ppo=3", b"{}"
+        ),
+        raw_distortion_pct=_raw_list(
+            f"/measurements/{SYNTH_UUID}/distortion?unit=percent&ppo=3", b"{}"
+        ),
+        api_version="0.9.8",
+        ppo=3,
     )
     assert src.placeholder_fields == ()
 
@@ -185,19 +200,31 @@ def test_nan_metadata_marked_in_report_with_real_distortion_fixture():
     pct_meta = json.loads(pct_path.with_suffix(".meta.json").read_text(encoding="utf-8"))
     dbfs_raw = RawResponse.from_bytes(meta["request_path"], 200, TS, name.read_bytes())
     pct_raw = RawResponse.from_bytes(pct_meta["request_path"], 200, TS, pct_path.read_bytes())
-    summary = (f'{{"uuid": "{uuid}", "title": "fixture", "rewVersion": "unbekannt", "sampleRate": 48000.0, '
-               f'"startFreq": 20.0, "endFreq": 16000.0, "date": "unbekannt", '
-               f'"splOffsetdB": NaN, "micCalPath": "No cal file", "signalToNoisedB": NaN}}').encode()
+    summary = (
+        f'{{"uuid": "{uuid}", "title": "fixture", "rewVersion": "unbekannt", "sampleRate": '
+        '48000.0, '
+        f'"startFreq": 20.0, "endFreq": 16000.0, "date": "unbekannt", '
+        f'"splOffsetdB": NaN, "micCalPath": "No cal file", "signalToNoisedB": NaN}}'
+    ).encode()
     ppo = int(re.search(r"ppo=(\d+)", meta["request_path"]).group(1))
     ref, src = parse_summary(
         RawResponse.from_bytes(f"/measurements/{uuid}", 200, TS, summary),
-        raw_version=RawResponse.from_bytes("/version", 200, TS, (GIT / "00_version.body").read_bytes()),
+        raw_version=RawResponse.from_bytes(
+            "/version", 200, TS, (GIT / "00_version.body").read_bytes()
+        ),
         raw_measurement_list=_raw_list("/measurements", b"{}", placeholder=True),
-        raw_distortion_dbfs=dbfs_raw, raw_distortion_pct=pct_raw,
-        api_version="5.40 Beta 135 API 0.9.8", ppo=ppo,
+        raw_distortion_dbfs=dbfs_raw,
+        raw_distortion_pct=pct_raw,
+        api_version="5.40 Beta 135 API 0.9.8",
+        ppo=ppo,
     )
-    points = combine_units(parse_distortion(name.read_bytes(), "dBFS"), parse_distortion(pct_path.read_bytes(), "percent"))
-    curve = analyze_curve(ref, src, points, UserInput(spl_calibration_confirmed=False), noise_threshold_db=20.0)
+    points = combine_units(
+        parse_distortion(name.read_bytes(), "dBFS"),
+        parse_distortion(pct_path.read_bytes(), "percent"),
+    )
+    curve = analyze_curve(
+        ref, src, points, UserInput(spl_calibration_confirmed=False), noise_threshold_db=20.0
+    )
     rep = curve_report(curve)
     assert set(rep["metadata_placeholders"]) == {"spl_offset_db", "signal_to_noise_db"}
     assert rep["spl_output"] == "unterdrückt"

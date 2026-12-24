@@ -47,13 +47,20 @@ def _own(fn, *args) -> tuple[float | None, str]:
 
 
 def point_detail(p: DistortionPoint, threshold: float | None) -> dict:
-    """Vollständige Angaben eines Punktes mit den REW-Werten, gegen die geprüft wird (N10, N15, N17)."""
+    """Vollständige Angaben eines Punktes mit den REW-Werten, gegen die geprüft wird (N10, N15,
+    N17).
+    """
     fund = p.fund_dbfs
     own_noise, own_noise_status = _own(noise_pct, p.noise_dbfs, fund)
     harmonics = {}
     for n, h in sorted(p.harmonics_dbfs.items()):
         own, status = _own(hn_pct, h, fund)
-        harmonics[n] = {"dbfs": h, "rew_pct": p.rew_harmonics_pct[n], "own_pct": own, "own_pct_status": status}
+        harmonics[n] = {
+            "dbfs": h,
+            "rew_pct": p.rew_harmonics_pct[n],
+            "own_pct": own,
+            "own_pct_status": status,
+        }
     c = check_thd(p)
     thd_check = None
     if c is not None:
@@ -90,7 +97,9 @@ def point_detail(p: DistortionPoint, threshold: float | None) -> dict:
             "flagged": NOISE_LIMITED in p.quality_flags,
         },
         "profile_set": sorted(profile.harmonic_set) if profile is not None else [],
-        "profile_shares": dict(profile.shares) if profile is not None and profile.shares is not None else None,
+        "profile_shares": dict(profile.shares)
+        if profile is not None and profile.shares is not None
+        else None,
         "even": profile.even if profile is not None else None,
         "odd": profile.odd if profile is not None else None,
         "h2_h3_db": profile.h2_h3_db if profile is not None else None,
@@ -138,7 +147,9 @@ def curve_report(curve: DistortionCurve) -> dict:
     }
 
 
-def _comparison_point(pc: PointComparison, first_threshold: float | None, second_threshold: float | None) -> dict:
+def _comparison_point(
+    pc: PointComparison, first_threshold: float | None, second_threshold: float | None
+) -> dict:
     cmp = pc.profile
     return {
         "freq_hz": pc.freq_hz,

@@ -17,7 +17,9 @@ Codes, die die Spezifikation nicht nennt, sind als solche gekennzeichnet:
 
 
 class RewDistortionError(Exception):
-    """Basisklasse. ``code`` ist der Spezifikationscode, ``detail`` eine kurze Meldung ohne Rohdaten."""
+    """Basisklasse. ``code`` ist der Spezifikationscode, ``detail`` eine kurze Meldung ohne
+    Rohdaten.
+    """
 
     code: str = "ERROR"
 
@@ -39,13 +41,17 @@ class UnexpectedHeadersError(RewDistortionError):
 
 
 class InvalidDataLayoutError(RewDistortionError):
-    """Strukturfehler: flaches Array, Zeilenlänge außerhalb 4..12, fehlende Pflichtfelder, ungültiges JSON."""
+    """Strukturfehler: flaches Array, Zeilenlänge außerhalb 4..12, fehlende Pflichtfelder,
+    ungültiges JSON.
+    """
 
     code = "INVALID_DATA_LAYOUT"
 
 
 class InvalidValueError(RewDistortionError):
-    """Ungültiger Zahlenwert: nicht endlich, ``freq_hz <= 0``, negativer Prozentwert (§4 Regeln 3a, 3b)."""
+    """Ungültiger Zahlenwert: nicht endlich, ``freq_hz <= 0``, negativer Prozentwert (§4 Regeln
+    3a, 3b).
+    """
 
     code = "INVALID_VALUE"
 
@@ -81,7 +87,9 @@ class FileTooLargeError(RewDistortionError):
 
 
 class FileNotRegularError(RewDistortionError):
-    """Symlink, Junction, Verzeichnis oder Gerätedatei statt regulärer Datei. Festlegung Stufe 2a."""
+    """Symlink, Junction, Verzeichnis oder Gerätedatei statt regulärer Datei. Festlegung Stufe
+    2a.
+    """
 
     code = "FILE_NOT_REGULAR"
 
@@ -93,7 +101,9 @@ class FilePathRejectedError(RewDistortionError):
 
 
 class UuidMismatchError(RewDistortionError):
-    """UUID von Manifest, Summary, Liste oder Endpunktpfad stimmt nicht überein. Festlegung Stufe 2a."""
+    """UUID von Manifest, Summary, Liste oder Endpunktpfad stimmt nicht überein. Festlegung Stufe
+    2a.
+    """
 
     code = "UUID_MISMATCH"
 

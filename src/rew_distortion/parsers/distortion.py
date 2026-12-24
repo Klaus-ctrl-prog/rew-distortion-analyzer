@@ -1,11 +1,14 @@
 """Parser für ``GET /measurements/{uuid}/distortion`` (Spezifikation 1.3, §2, §4).
 
 Prüfreihenfolge:
-  Regel 1: ``type`` muss exakt ``THD vs frequency with stimulus sine sweep`` sein (UNSUPPORTED_TYPE).
+  Regel 1: ``type`` muss exakt ``THD vs frequency with stimulus sine sweep`` sein
+  (UNSUPPORTED_TYPE).
   Regel 2: ``columnHeaders`` muss wörtlich §2.1 entsprechen (UNEXPECTED_HEADERS).
-  Regel 3: Zeilen mit 4 bis 12 endlichen Zahlen; Positionszuordnung (INVALID_DATA_LAYOUT / INVALID_VALUE).
+  Regel 3: Zeilen mit 4 bis 12 endlichen Zahlen; Positionszuordnung (INVALID_DATA_LAYOUT /
+  INVALID_VALUE).
   Regel 3a: freq_hz > 0 (INVALID_VALUE).
-  Regel 3b: bei unit=percent: THD, Noise und H2..H9 >= 0 (INVALID_VALUE); Fundamental (dB) ausgenommen.
+  Regel 3b: bei unit=percent: THD, Noise und H2..H9 >= 0 (INVALID_VALUE); Fundamental (dB)
+  ausgenommen.
   Regel 4: Frequenzen streng steigend; dBFS- und Prozentabfrage mit exakt gleichen Frequenzen und
            Zeilenlängen (UNIT_MISMATCH).
   Regel 5: ``measurement`` wird weder verlangt noch geprüft noch zur Zuordnung verwendet.
@@ -39,7 +42,8 @@ HEADERS = {
     + tuple(f"{h} (dBFS)" for h in _HARM),
     "percent": ("Freq (Hz)", "Fundamental (dB)", "THD (%)", "Noise (%)")
     + tuple(f"{h} (%)" for h in _HARM),
-    # Stufe 3d (live_check): Gegenprobe mit unit=dBr; Kopfzeile live belegt (REW 5.40 Beta 154, 04.12.2026).
+    # Stufe 3d (live_check): Gegenprobe mit unit=dBr; Kopfzeile live belegt (REW 5.40 Beta 154,
+    # 04.12.2026).
     "dBr": ("Freq (Hz)", "Fundamental (dB)", "THD (dBr)", "Noise (dBr)")
     + tuple(f"{h} (dBr)" for h in _HARM),
 }
@@ -77,8 +81,10 @@ def parse_distortion(raw: bytes, unit: str) -> DistortionTable:
     rows: list[tuple[float, ...]] = []
     for r in data:
         if unit == "dBr":
-            # BESTÄTIGT (live, 04.12.2026): Ohne Harmonische liefert REW bei dBr nur [freq, fund, noise];
-            # eine THD in dB gibt es dann nicht. Eine Zeile mit THD, aber ohne Harmonische ist ungültig.
+            # BESTÄTIGT (live, 04.12.2026): Ohne Harmonische liefert REW bei dBr nur [freq, fund,
+            # noise];
+            # eine THD in dB gibt es dann nicht. Eine Zeile mit THD, aber ohne Harmonische ist
+            # ungültig.
             if not (len(r) == 3 or 5 <= len(r) <= 12):
                 raise InvalidDataLayoutError("Zeilenlänge außerhalb 3 bzw. 5..12 (dBr)")
         elif not 4 <= len(r) <= 12:
@@ -115,10 +121,14 @@ def combine_units(dbfs: DistortionTable, pct: DistortionTable) -> tuple[Distorti
                 fund_dbfs=d[1],
                 rew_thd_dbfs_raw=d[2],
                 noise_dbfs=d[3],
-                harmonics_dbfs={n: v for n, v in zip(range(2, 2 + len(d) - 4), d[4:], strict=False)},
+                harmonics_dbfs={
+                    n: v for n, v in zip(range(2, 2 + len(d) - 4), d[4:], strict=False)
+                },
                 rew_thd_pct=p[2],
                 rew_noise_pct=p[3],
-                rew_harmonics_pct={n: v for n, v in zip(range(2, 2 + len(p) - 4), p[4:], strict=False)},
+                rew_harmonics_pct={
+                    n: v for n, v in zip(range(2, 2 + len(p) - 4), p[4:], strict=False)
+                },
             )
         )
     return tuple(points)

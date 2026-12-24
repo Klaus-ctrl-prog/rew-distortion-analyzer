@@ -1,7 +1,9 @@
 """Vergleich zwischen Messungen (Spezifikation 1.3, §5.3, §6, §6.1).
 
-Vergleichseingrenzung: nur gemeinsame Frequenzen (exakte Gleichheit der geparsten Werte, §4 Regel 4).
-Am gemeinsamen Punkt werden THD und Profil auf S∩ neu berechnet (§5.3). Einzelwerte bleiben unverändert.
+Vergleichseingrenzung: nur gemeinsame Frequenzen (exakte Gleichheit der geparsten Werte, §4 Regel
+4).
+Am gemeinsamen Punkt werden THD und Profil auf S∩ neu berechnet (§5.3). Einzelwerte bleiben
+unverändert.
 """
 
 from __future__ import annotations
@@ -9,13 +11,20 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 
 from .models import DistortionCurve, DistortionPoint
-from .quality.rules import DUPLICATE_TITLE, NOISE_LIMITED, comparison_grid_flags, harmonic_set_mismatch_at
+from .quality.rules import (
+    DUPLICATE_TITLE,
+    NOISE_LIMITED,
+    comparison_grid_flags,
+    harmonic_set_mismatch_at,
+)
 from .validation.consistency import HARMONIC_SET_MISMATCH, ProfileComparison, compare_profiles
 
 
 @dataclass(frozen=True)
 class PointComparison:
-    """Vergleich an einer gemeinsamen Frequenz. Die vollständigen Punkte beider Seiten bleiben erhalten."""
+    """Vergleich an einer gemeinsamen Frequenz. Die vollständigen Punkte beider Seiten bleiben
+    erhalten.
+    """
 
     freq_hz: float
     first: DistortionPoint
@@ -27,7 +36,8 @@ class PointComparison:
 class CurveComparison:
     """Ergebnis eines Vergleichs zweier Kurven (§6.1: je Vergleich).
 
-    ``share_noise_limited`` ist None, wenn keine gemeinsame Frequenz existiert (N5: kein Ersatzwert).
+    ``share_noise_limited`` ist None, wenn keine gemeinsame Frequenz existiert (N5: kein
+    Ersatzwert).
     ``noise_threshold_db`` ist die gemeinsame Schwelle, sonst None.
     """
 
@@ -69,7 +79,9 @@ def compare_curves(first: DistortionCurve, second: DistortionCurve) -> CurveComp
             n_noise += 1
 
     share = round(100 * n_noise / len(pairs), 1) if pairs else None
-    threshold = first.noise_threshold_db if first.noise_threshold_db == second.noise_threshold_db else None
+    threshold = (
+        first.noise_threshold_db if first.noise_threshold_db == second.noise_threshold_db else None
+    )
     return CurveComparison(
         first_uuid=first.uuid,
         second_uuid=second.uuid,
@@ -85,7 +97,9 @@ def compare_curves(first: DistortionCurve, second: DistortionCurve) -> CurveComp
 
 
 def apply_set_flags(curves: tuple[DistortionCurve, ...]) -> tuple[DistortionCurve, ...]:
-    """Setzt DUPLICATE_TITLE auf alle Kurven, deren Titel mehrfach vorkommt. UUID entscheidet (§6)."""
+    """Setzt DUPLICATE_TITLE auf alle Kurven, deren Titel mehrfach vorkommt. UUID entscheidet
+    (§6).
+    """
     counts: dict[str, int] = {}
     for c in curves:
         counts[c.ref.title] = counts.get(c.ref.title, 0) + 1
@@ -104,9 +118,11 @@ _FORBIDDEN_OUT_PARTS = frozenset({"fixtures"})
 def main(argv: list[str] | None = None) -> int:
     """Kommandozeile (Stufen 3a und 3b): Referenz gegen weitere Messungen vergleichen.
 
-    Dateiquelle: ``--reference DIR`` und weitere Verzeichnisse. UUID-Modus (Stufe 3b): ``--reference-uuid``
+    Dateiquelle: ``--reference DIR`` und weitere Verzeichnisse. UUID-Modus (Stufe 3b):
+    ``--reference-uuid``
     und ``--uuid`` über die lokale REW-API, nur GET. Beide Quellen dürfen nicht gemischt werden.
-    Ausgabe als ``vergleich.json`` und ``vergleich.md``. Ausgabeverzeichnisse unterhalb von ``fixtures``
+    Ausgabe als ``vergleich.json`` und ``vergleich.md``. Ausgabeverzeichnisse unterhalb von
+    ``fixtures``
     werden abgelehnt. Scheitert ein Abruf, endet der Lauf ohne Ausgabe.
     """
     import argparse
@@ -122,17 +138,25 @@ def main(argv: list[str] | None = None) -> int:
 
     parser = argparse.ArgumentParser(
         prog="python -m rew_distortion.compare",
-        description="Vergleicht Messungen mit einer Referenz: Dateiquelle oder UUID-Modus (lokale REW-API, nur GET).",
+        description=(
+            "Vergleicht Messungen mit einer Referenz: Dateiquelle oder UUID-Modus (lokale "
+            "REW-API, nur GET)."
+        ),
     )
     parser.add_argument("--reference", help="Messungsverzeichnis der Referenz (Dateiquelle)")
     parser.add_argument("--reference-uuid", help="UUID der Referenz (UUID-Modus)")
-    parser.add_argument("--uuid", action="append", default=[], help="weitere UUID (UUID-Modus, mehrfach)")
-    parser.add_argument("--port", type=int, default=None, help="Port der lokalen REW-API (nur UUID-Modus)")
+    parser.add_argument(
+        "--uuid", action="append", default=[], help="weitere UUID (UUID-Modus, mehrfach)"
+    )
+    parser.add_argument(
+        "--port", type=int, default=None, help="Port der lokalen REW-API (nur UUID-Modus)"
+    )
     parser.add_argument("--out", required=True, help="Ausgabeverzeichnis (nicht unter fixtures)")
     parser.add_argument("dirs", nargs="*", help="weitere Messungsverzeichnisse (Dateiquelle)")
     args = parser.parse_args(argv)
 
-    # Eingabefehler (Modus, Format, Port) ergeben Rückgabe 2, bevor eine Anfrage oder Ausgabe entsteht.
+    # Eingabefehler (Modus, Format, Port) ergeben Rückgabe 2, bevor eine Anfrage oder Ausgabe
+    # entsteht.
     uuid_mode = args.reference_uuid is not None or bool(args.uuid)
     file_mode = args.reference is not None or bool(args.dirs)
     if uuid_mode and file_mode:

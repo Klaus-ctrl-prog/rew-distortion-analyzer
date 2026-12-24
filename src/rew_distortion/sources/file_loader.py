@@ -1,6 +1,7 @@
 """Lokaler Datei-Loader, Stufe 2a (Architektur ``architektur_stufe_2a.md``, FESTLEGUNG).
 
-Ein Messungsverzeichnis enthält ``manifest.json`` und die fünf Antwortdateien, die dort benannt sind.
+Ein Messungsverzeichnis enthält ``manifest.json`` und die fünf Antwortdateien, die dort benannt
+sind.
 Jede Datei wird genau einmal binär gelesen. Der SHA-256 wird über genau diese unveränderten Bytes
 gebildet, bevor geparst wird (Spezifikation §3, §8.1).
 
@@ -17,8 +18,10 @@ Manifest-Format (FESTLEGUNG dieser Implementierung, keine Schema-Version)::
       }
     }
 
-Mehrere Rollen dürfen auf dieselbe Datei verweisen (FESTLEGUNG). Jede Rolle wird getrennt gelesen und
-gehasht; die Parser weisen unzulässige Kombinationen ab (z. B. falsche Header bei zwei Distortion-Rollen).
+Mehrere Rollen dürfen auf dieselbe Datei verweisen (FESTLEGUNG). Jede Rolle wird getrennt gelesen
+und
+gehasht; die Parser weisen unzulässige Kombinationen ab (z. B. falsche Header bei zwei
+Distortion-Rollen).
 
 Dateinamen sind reine Namen im Messungsverzeichnis (keine Unterordner). Die Endpunktpfade sind fest
 (Spezifikation §2) und werden aus ``_ENDPOINTS`` und der UUID gebildet; das Manifest kann sie nicht
@@ -52,7 +55,8 @@ MAX_FILE_BYTES = 5 * 1024 * 1024
 MAX_MANIFEST_BYTES = 1 * 1024 * 1024
 MAX_TOTAL_BYTES = 25 * 1024 * 1024
 
-# Feste Endpunktpfade (Spezifikation §2). ``{uuid}`` wird aus dem Manifest, ``{ppo}`` aus ``PPO`` gebildet.
+# Feste Endpunktpfade (Spezifikation §2). ``{uuid}`` wird aus dem Manifest, ``{ppo}`` aus ``PPO``
+# gebildet.
 _ENDPOINTS = {
     "version": "/version",
     "measurement_list": "/measurements",
@@ -86,7 +90,9 @@ def _now_utc() -> str:
 
 
 def _is_link_or_reparse(st: os.stat_result) -> bool:
-    return stat.S_ISLNK(st.st_mode) or bool(getattr(st, "st_file_attributes", 0) & _FILE_ATTRIBUTE_REPARSE_POINT)
+    return stat.S_ISLNK(st.st_mode) or bool(
+        getattr(st, "st_file_attributes", 0) & _FILE_ATTRIBUTE_REPARSE_POINT
+    )
 
 
 def _endpoint_paths(uuid: str) -> dict[str, str]:
@@ -103,12 +109,16 @@ def _check_directory(root: str) -> None:
 
 
 def _check_name_syntax(name: str) -> None:
-    """Syntaktische Regeln für Dateinamen aus dem Manifest. Verstöße ergeben ``FILE_PATH_REJECTED``."""
+    """Syntaktische Regeln für Dateinamen aus dem Manifest. Verstöße ergeben
+    ``FILE_PATH_REJECTED``.
+    """
     if not name or name in (".", "..") or any(ch in name for ch in ("/", "\\", ":", "\x00")):
         raise FilePathRejectedError()
     # Windows-unzulässige Zeichen, Steuerzeichen, Surrogate; Endung auf Leerzeichen oder Punkt.
-    if any(ch in _FORBIDDEN_NAME_CHARS or ord(ch) < 32 or ord(ch) == 127 or 0xD800 <= ord(ch) <= 0xDFFF
-           for ch in name):
+    if any(
+        ch in _FORBIDDEN_NAME_CHARS or ord(ch) < 32 or ord(ch) == 127 or 0xD800 <= ord(ch) <= 0xDFFF
+        for ch in name
+    ):
         raise FilePathRejectedError()
     if name.endswith((" ", ".")):
         raise FilePathRejectedError()
@@ -150,7 +160,10 @@ def _read_named(root: str, name: str, limit: int) -> bytes:
         with open(path, "rb") as fh:
             after = os.fstat(fh.fileno())
             # Zwischen lstat und open ersetzte Datei abweisen (TOCTOU).
-            if not stat.S_ISREG(after.st_mode) or (after.st_dev, after.st_ino) != (before.st_dev, before.st_ino):
+            if not stat.S_ISREG(after.st_mode) or (after.st_dev, after.st_ino) != (
+                before.st_dev,
+                before.st_ino,
+            ):
                 raise FileNotRegularError()
             data = fh.read(limit + 1)
     except (OSError, ValueError):

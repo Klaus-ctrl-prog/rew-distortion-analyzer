@@ -7,7 +7,8 @@
    aus den dBFS-Harmonischen: ``10·log10(Σ 10^(Hn/10)) − Fundamental``; ebenso Noise.
    Ohne Harmonische liefert REW bei dBr nur ``[freq, fund, noise]`` (BESTÄTIGT, live).
 2. **Momentaufnahme der Messkette:** Eingangs-/Ausgangs-Polynom, Full-Scale-Spannung des Generators
-   und Kalibrierwerte des Eingangs. Das sind die **aktuellen** REW-Einstellungen zum Abfragezeitpunkt,
+   und Kalibrierwerte des Eingangs. Das sind die **aktuellen** REW-Einstellungen zum
+   Abfragezeitpunkt,
    keine Eigenschaften der Messung. Sie gelten für eine Messung nur, wenn sie direkt bei der
    Messung abgefragt werden.
 
@@ -78,7 +79,11 @@ def fetch_dbr(uuid: str, *, port: int = DEFAULT_PORT, opener=None) -> Distortion
 def _own_relative_thd_db(harmonics_dbfs: Mapping[int, float], fund_dbfs: float) -> float:
     """Leistungssumme im Log-Bereich (kein Über- oder Unterlauf bei extremen dB-Werten)."""
     top = max(harmonics_dbfs.values())
-    return top + 10 * math.log10(sum(10 ** ((h - top) / 10) for h in harmonics_dbfs.values())) - fund_dbfs
+    return (
+        top
+        + 10 * math.log10(sum(10 ** ((h - top) / 10) for h in harmonics_dbfs.values()))
+        - fund_dbfs
+    )
 
 
 def dbr_crosscheck(
@@ -109,8 +114,14 @@ def dbr_crosscheck(
         noise_devs.append(noise_dev)
         flags = [] if abs(noise_dev) <= tolerance_db else [REW_NOISE_DBR_INCONSISTENT]
         if not p.harmonics_dbfs:
-            points.append({"freq_hz": p.freq_hz, "compared": False, "noise_dev_db": round(noise_dev, 4),
-                           "flags": flags})
+            points.append(
+                {
+                    "freq_hz": p.freq_hz,
+                    "compared": False,
+                    "noise_dev_db": round(noise_dev, 4),
+                    "flags": flags,
+                }
+            )
             continue
         own = _own_relative_thd_db(p.harmonics_dbfs, p.fund_dbfs)
         thd_dev = row[2] - own
@@ -158,14 +169,22 @@ def _polynomial_view(doc) -> dict:
         raise InvalidDataLayoutError("Polynom: compensations leer")
     out = {}
     for key, comp in doc["compensations"].items():
-        # Schlüssel sind Eingangsindex bzw. Abtastrate; alles andere (z. B. Namen, Pfade) wird abgelehnt.
+        # Schlüssel sind Eingangsindex bzw. Abtastrate; alles andere (z. B. Namen, Pfade) wird
+        # abgelehnt.
         if not (isinstance(key, str) and _POLY_KEY.fullmatch(key)) or not isinstance(comp, dict):
             raise InvalidDataLayoutError("Polynom: Schlüssel oder Eintrag ungültig")
         coeffs, phases = comp.get("polyCoefficients"), comp.get("polyPhases")
-        if not (isinstance(coeffs, list) and isinstance(phases, list) and coeffs
-                and len(coeffs) == len(phases) and all(is_finite_number(x) for x in coeffs + phases)):
+        if not (
+            isinstance(coeffs, list)
+            and isinstance(phases, list)
+            and coeffs
+            and len(coeffs) == len(phases)
+            and all(is_finite_number(x) for x in coeffs + phases)
+        ):
             raise InvalidDataLayoutError("Polynom: Koeffizienten ungültig")
-        neutral = coeffs == [1.0] or (len(coeffs) >= 1 and coeffs[0] == 1.0 and all(c == 0 for c in coeffs[1:]))
+        neutral = coeffs == [1.0] or (
+            len(coeffs) >= 1 and coeffs[0] == 1.0 and all(c == 0 for c in coeffs[1:])
+        )
         out[key] = {
             "coefficients": [float(x) for x in coeffs],
             "phases": [float(x) for x in phases],
@@ -188,11 +207,15 @@ def _input_cal_view(doc) -> dict:
     }
     cal = doc.get("calDataAllInputs")
     if separate is not False:
-        # Kalibrierung je Eingang (oder unbekannt): calDataAllInputs gilt nicht sicher, nicht ausgewertet.
+        # Kalibrierung je Eingang (oder unbekannt): calDataAllInputs gilt nicht sicher, nicht
+        # ausgewertet.
         view["cal_not_evaluated"] = True
     elif isinstance(cal, dict):
         view["cal_file_set"] = bool(cal.get("calFilePath"))
-        for src, dst in (("dBFSAt94dBSPL", "dbfs_at_94db_spl"), ("fullScaleSineVrms", "full_scale_sine_vrms")):
+        for src, dst in (
+            ("dBFSAt94dBSPL", "dbfs_at_94db_spl"),
+            ("fullScaleSineVrms", "full_scale_sine_vrms"),
+        ):
             v = cal.get(src)
             view[dst] = float(v) if is_finite_number(v) else None
     return view
@@ -204,7 +227,12 @@ def fetch_chain_settings(*, port: int = DEFAULT_PORT, opener=None) -> dict:
     opener = opener or _default_opener()
     docs = {k: load_json(_get_json(opener, port, path)) for k, path in SETTINGS_PATHS.items()}
     fs = docs["full_scale_vrms"]
-    if not (isinstance(fs, dict) and is_finite_number(fs.get("value")) and fs["value"] > 0 and fs.get("unit") == "V"):
+    if not (
+        isinstance(fs, dict)
+        and is_finite_number(fs.get("value"))
+        and fs["value"] > 0
+        and fs.get("unit") == "V"
+    ):
         raise InvalidDataLayoutError("full-scale-vrms: value/unit ungültig")
     view: dict = {
         "input_polynomial": _polynomial_view(docs["input_polynomial"]),
@@ -213,7 +241,9 @@ def fetch_chain_settings(*, port: int = DEFAULT_PORT, opener=None) -> dict:
         "input_cal": _input_cal_view(docs["input_cal"]),
     }
     flags = [SETTINGS_AT_QUERY_TIME]
-    if not all(v["neutral"] for k in ("input_polynomial", "output_polynomial") for v in view[k].values()):
+    if not all(
+        v["neutral"] for k in ("input_polynomial", "output_polynomial") for v in view[k].values()
+    ):
         flags.append(POLYNOMIAL_ACTIVE)
     view["flags"] = flags
     return view
@@ -238,10 +268,15 @@ def main(argv: list[str] | None = None) -> int:
 
     parser = argparse.ArgumentParser(
         prog="python -m rew_distortion.live_check",
-        description="Live-Zusatzprüfungen: dBr-Gegenprobe und Momentaufnahme der Messkette (nur GET).",
+        description=(
+            "Live-Zusatzprüfungen: dBr-Gegenprobe und Momentaufnahme der Messkette (nur "
+            "GET)."
+        ),
     )
     parser.add_argument("--uuid", action="append", default=[], help="UUID einer Messung (mehrfach)")
-    parser.add_argument("--settings", action="store_true", help="Messketten-Einstellungen mit ausgeben")
+    parser.add_argument(
+        "--settings", action="store_true", help="Messketten-Einstellungen mit ausgeben"
+    )
     parser.add_argument("--port", type=int, default=DEFAULT_PORT)
     parser.add_argument("--tolerance-db", type=float, default=DEFAULT_DBR_TOLERANCE_DB)
     parser.add_argument("--out", required=True, help="Ausgabeverzeichnis (nicht unter fixtures)")
@@ -268,7 +303,9 @@ def main(argv: list[str] | None = None) -> int:
     try:
         for u in args.uuid:
             curve = fetch_measurement(u, port=args.port)
-            check = dbr_crosscheck(curve, fetch_dbr(u, port=args.port), tolerance_db=args.tolerance_db)
+            check = dbr_crosscheck(
+                curve, fetch_dbr(u, port=args.port), tolerance_db=args.tolerance_db
+            )
             check["identity"] = durable_identity(curve)
             check["title"] = curve.ref.title
             check["rew_version"] = curve.source.rew_version
@@ -290,8 +327,10 @@ def main(argv: list[str] | None = None) -> int:
         json.dump(report, fh, ensure_ascii=False, indent=2)
         fh.write("\n")
     for m in report["measurements"]:
-        print(f"{m['title']}: {m['points_compared']}/{m['points_total']} verglichen, "
-              f"THD-Abweichung {m['thd_dev_range_db']} dB, inkonsistent: {m['inconsistent_points']}")
+        print(
+            f"{m['title']}: {m['points_compared']}/{m['points_total']} verglichen, "
+            f"THD-Abweichung {m['thd_dev_range_db']} dB, inkonsistent: {m['inconsistent_points']}"
+        )
     if "settings" in report:
         print(f"Einstellungen (zum Abfragezeitpunkt): {', '.join(report['settings']['flags'])}")
     return 0

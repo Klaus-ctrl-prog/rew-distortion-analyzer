@@ -1,4 +1,6 @@
-"""Dauerhafte Identität (FESTLEGUNG 13.12.2026): UUID nur Sitzungsschlüssel, Daten-SHA-256 sitzungsunabhängig."""
+"""Dauerhafte Identität (FESTLEGUNG 13.12.2026): UUID nur Sitzungsschlüssel, Daten-SHA-256
+sitzungsunabhängig.
+"""
 
 from dataclasses import replace
 
@@ -8,13 +10,26 @@ from synthetic import make_source, raw
 
 UUID_A = "11111111-1111-4111-8111-111111111111"
 UUID_B = "22222222-2222-4222-8222-222222222222"
-PTS = (DistortionPoint(freq_hz=1000.0, fund_dbfs=-10.0, noise_dbfs=-100.0, rew_thd_pct=1.0, rew_noise_pct=0.0,
-                       rew_thd_dbfs_raw=0.0, harmonics_dbfs={2: -60.0}, rew_harmonics_pct={2: 1.0}),)
+PTS = (
+    DistortionPoint(
+        freq_hz=1000.0,
+        fund_dbfs=-10.0,
+        noise_dbfs=-100.0,
+        rew_thd_pct=1.0,
+        rew_noise_pct=0.0,
+        rew_thd_dbfs_raw=0.0,
+        harmonics_dbfs={2: -60.0},
+        rew_harmonics_pct={2: 1.0},
+    ),
+)
 
 
 def _curve(uuid, dbfs_body=b"{}", ppo=3):
     src = make_source(title_uuid=uuid, ppo=ppo)
-    src = replace(src, raw_distortion_dbfs=raw(f"/measurements/{uuid}/distortion?unit=dBFS&ppo={ppo}", dbfs_body))
+    src = replace(
+        src,
+        raw_distortion_dbfs=raw(f"/measurements/{uuid}/distortion?unit=dBFS&ppo={ppo}", dbfs_body),
+    )
     return DistortionCurve(ref=MeasurementRef(uuid, "titel"), source=src, points=PTS)
 
 
@@ -25,7 +40,9 @@ def test_same_data_new_session_uuid_gives_same_fingerprint():
 
 def test_different_data_same_uuid_gives_different_fingerprint():
     """Gleiche UUID (kopierte Datei, andere Sitzung) beweist keine gleichen Daten."""
-    assert data_fingerprint(_curve(UUID_A)) != data_fingerprint(_curve(UUID_A, dbfs_body=b'{"x": 1}'))
+    assert data_fingerprint(_curve(UUID_A)) != data_fingerprint(
+        _curve(UUID_A, dbfs_body=b'{"x": 1}')
+    )
 
 
 def test_fingerprint_depends_on_ppo():

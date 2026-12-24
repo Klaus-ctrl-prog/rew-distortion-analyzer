@@ -47,7 +47,9 @@ _SQRT2_DB = 20 * math.log10(math.sqrt(2))  # 3,0103 dB
 
 
 def amplitude(harm_dbfs: float, fund_dbfs: float) -> float:
-    """a_n = 10^((Hn_dbfs − fund_dbfs)/20)  (§5). Überlauf und Unterlauf auf 0 ergeben INVALID_VALUE."""
+    """a_n = 10^((Hn_dbfs − fund_dbfs)/20)  (§5). Überlauf und Unterlauf auf 0 ergeben
+    INVALID_VALUE.
+    """
     exponent = (require_finite(harm_dbfs, "Hn_dbfs") - require_finite(fund_dbfs, "fund_dbfs")) / 20
     try:
         a = 10 ** exponent
@@ -63,9 +65,11 @@ def hn_pct(harm_dbfs: float, fund_dbfs: float) -> float:
 
 def noise_pct(noise_dbfs: float, fund_dbfs: float) -> float:
     """Noise_pct = 100·10^((noise_dbfs − fund_dbfs)/20)."""
-    exponent = (require_finite(noise_dbfs, "noise_dbfs") - require_finite(fund_dbfs, "fund_dbfs")) / 20
+    exponent = (
+        require_finite(noise_dbfs, "noise_dbfs") - require_finite(fund_dbfs, "fund_dbfs")
+    ) / 20
     try:
-        v = 100 * 10 ** exponent
+        v = 100 * 10**exponent
     except OverflowError:
         raise InvalidValueError("Noise_pct ist nicht darstellbar") from None
     return require_positive_finite(v, "Noise_pct")
@@ -84,7 +88,9 @@ def thd_pct_from_amplitudes(amps, subset=None) -> float:
 
 
 def thd_db(thd_pct: float) -> float:
-    """THD_dB = 20·log10(THD_pct/100). Im Logarithmusbereich, damit kein Unterlauf entsteht (N14)."""
+    """THD_dB = 20·log10(THD_pct/100). Im Logarithmusbereich, damit kein Unterlauf entsteht
+    (N14).
+    """
     value = require_positive_finite(thd_pct, "THD_pct")
     return 20 * (math.log10(value) - 2)
 
@@ -95,7 +101,11 @@ def fund_spl(fund_dbfs: float, spl_offset_db: float) -> float:
     Rein rechnerisch. Die Ausgabeunterdrückung (NO_CALIBRATION, CALIBRATION_UNCONFIRMED) gilt
     erst in ``analysis``.
     """
-    value = require_finite(fund_dbfs, "fund_dbfs") + require_finite(spl_offset_db, "spl_offset_db") - _SQRT2_DB
+    value = (
+        require_finite(fund_dbfs, "fund_dbfs")
+        + require_finite(spl_offset_db, "spl_offset_db")
+        - _SQRT2_DB
+    )
     return require_finite(value, "fund_spl")
 
 
@@ -125,7 +135,9 @@ def check_harmonic(point: DistortionPoint, n: int) -> Check | None:
     rew = point.rew_harmonics_pct[n]
     if rew == 0:
         return None
-    return Check(calc=hn_pct(point.harmonics_dbfs[n], point.fund_dbfs), rew=rew, bound=tolerance_bound(rew))
+    return Check(
+        calc=hn_pct(point.harmonics_dbfs[n], point.fund_dbfs), rew=rew, bound=tolerance_bound(rew)
+    )
 
 
 def check_noise(point: DistortionPoint) -> Check | None:
@@ -133,15 +145,23 @@ def check_noise(point: DistortionPoint) -> Check | None:
     rew = point.rew_noise_pct
     if rew == 0:
         return None
-    return Check(calc=noise_pct(point.noise_dbfs, point.fund_dbfs), rew=rew, bound=tolerance_bound(rew))
+    return Check(
+        calc=noise_pct(point.noise_dbfs, point.fund_dbfs), rew=rew, bound=tolerance_bound(rew)
+    )
 
 
 def check_thd(point: DistortionPoint) -> Check | None:
-    """THD-Prüfung. None ohne Harmonische (NO_HARMONICS, §5.2) und bei REW-THD = 0 (siehe Modulkopf)."""
+    """THD-Prüfung. None ohne Harmonische (NO_HARMONICS, §5.2) und bei REW-THD = 0 (siehe
+    Modulkopf).
+    """
     if not point.has_harmonics or point.rew_thd_pct == 0:
         return None
     amps = {n: amplitude(h, point.fund_dbfs) for n, h in point.harmonics_dbfs.items()}
-    return Check(calc=thd_pct_from_amplitudes(amps), rew=point.rew_thd_pct, bound=tolerance_bound(point.rew_thd_pct))
+    return Check(
+        calc=thd_pct_from_amplitudes(amps),
+        rew=point.rew_thd_pct,
+        bound=tolerance_bound(point.rew_thd_pct),
+    )
 
 
 def thd_zero_with_harmonics(point: DistortionPoint) -> bool:
@@ -183,7 +203,10 @@ def thd_dbfs_from_harmonics(point: DistortionPoint) -> float:
     if not point.has_harmonics:
         raise ValueError("keine Harmonischen")
     fund = require_finite(point.fund_dbfs, "fund_dbfs")
-    x = [require_finite((require_finite(h, "Hn_dbfs") - fund) / 10, "Hn − fund") for h in point.harmonics_dbfs.values()]
+    x = [
+        require_finite((require_finite(h, "Hn_dbfs") - fund) / 10, "Hn − fund")
+        for h in point.harmonics_dbfs.values()
+    ]
     m = max(x)
     s = sum(10 ** (xi - m) for xi in x)  # xi − m <= 0, der größte Term ist 1
     return require_finite(fund + 10 * (m + math.log10(s)), "REW-THD-dBFS-Diagnose")
@@ -208,7 +231,9 @@ def _shares(amps, subset):
 
 
 def _h2_h3_db(amps) -> float:
-    """H2_H3_db = H2_dbfs − H3_dbfs = 20·log10(a2/a3), berechnet über log10, damit kein Quotient überläuft."""
+    """H2_H3_db = H2_dbfs − H3_dbfs = 20·log10(a2/a3), berechnet über log10, damit kein Quotient
+    überläuft.
+    """
     return 20 * (math.log10(amps[2]) - math.log10(amps[3]))
 
 
@@ -248,7 +273,9 @@ class ProfileComparison:
 
 
 def compare_profiles(first: HarmonicProfile, second: HarmonicProfile) -> ProfileComparison:
-    """THD wird immer auf S∩ berechnet. Anteile, even/odd und H2_H3 nur mit H3 in S∩; sonst PROFILE_INCOMPLETE."""
+    """THD wird immer auf S∩ berechnet. Anteile, even/odd und H2_H3 nur mit H3 in S∩; sonst
+    PROFILE_INCOMPLETE.
+    """
     common = first.harmonic_set & second.harmonic_set
     if not common:
         raise ValueError("leere gemeinsame Harmonischenmenge")
@@ -259,8 +286,22 @@ def compare_profiles(first: HarmonicProfile, second: HarmonicProfile) -> Profile
     thd2 = thd_pct_from_amplitudes(second.amplitudes, common)
     if 3 not in common:
         flags.append(PROFILE_INCOMPLETE)
-        return ProfileComparison(common, thd1, thd2, None, None, None, None, None, None, None, None, tuple(flags))
+        return ProfileComparison(
+            common, thd1, thd2, None, None, None, None, None, None, None, None, tuple(flags)
+        )
     _, sh1, ev1, od1 = _shares(first.amplitudes, common)
     _, sh2, ev2, od2 = _shares(second.amplitudes, common)
-    return ProfileComparison(common, thd1, thd2, sh1, sh2, ev1, ev2, od1, od2,
-                             _h2_h3_db(first.amplitudes), _h2_h3_db(second.amplitudes), tuple(flags))
+    return ProfileComparison(
+        common,
+        thd1,
+        thd2,
+        sh1,
+        sh2,
+        ev1,
+        ev2,
+        od1,
+        od2,
+        _h2_h3_db(first.amplitudes),
+        _h2_h3_db(second.amplitudes),
+        tuple(flags),
+    )

@@ -43,7 +43,9 @@ NO_CAL_FILE = "No cal file"
 def noise_limited(point: DistortionPoint, noise_threshold_db: float) -> bool:
     """NOISE_LIMITED: noise_dbfs >= fund_dbfs − Schwelle (§6). Schwelle OFFEN, Pflichtparameter."""
     if isinstance(noise_threshold_db, bool) or not isinstance(noise_threshold_db, (int, float)):
-        raise TypeError("noise_threshold_db muss eine Zahl sein (Schwelle OFFEN, kein Standardwert)")
+        raise TypeError(
+            "noise_threshold_db muss eine Zahl sein (Schwelle OFFEN, kein Standardwert)"
+        )
     if not is_finite_number(noise_threshold_db):
         raise ValueError("noise_threshold_db muss endlich sein")
     return point.noise_dbfs >= point.fund_dbfs - noise_threshold_db
@@ -57,7 +59,8 @@ def harmonics_below_noise(point: DistortionPoint) -> tuple[int, ...]:
 def point_flags(point: DistortionPoint, noise_threshold_db: float) -> tuple[str, ...]:
     """Punktebene in fester Reihenfolge.
 
-    PROFILE_INCOMPLETE steht hier, weil das Profil auf dem Punkt ausgegeben wird (§7, §6 Ebene Punkt).
+    PROFILE_INCOMPLETE steht hier, weil das Profil auf dem Punkt ausgegeben wird (§7, §6 Ebene
+    Punkt).
     """
     flags: list[str] = []
     if not point.has_harmonics:
@@ -86,7 +89,9 @@ def rew_version_major_minor(rew_version: object) -> tuple[int, int] | None:
 
 
 def rew_version_at_least_540(rew_version: object) -> bool:
-    """True nur bei erkennbarer Version ≥ 5.40. Unbekannte Schreibweise gilt als nicht belegt (fail-closed)."""
+    """True nur bei erkennbarer Version ≥ 5.40. Unbekannte Schreibweise gilt als nicht belegt
+    (fail-closed).
+    """
     version = rew_version_major_minor(rew_version)
     return version is not None and version >= (5, 40)
 
@@ -94,7 +99,8 @@ def rew_version_at_least_540(rew_version: object) -> bool:
 def measurement_flags(source: SourceInfo, user_input: UserInput) -> tuple[str, ...]:
     """Messungsebene: Kalibrierung, ppo.
 
-    NO_CALIBRATION: mic_cal_path fehlt oder ist „No cal file“, oder spl_offset_db fehlt bzw. ist nicht endlich.
+    NO_CALIBRATION: mic_cal_path fehlt oder ist „No cal file“, oder spl_offset_db fehlt bzw. ist
+    nicht endlich.
     CALIBRATION_UNCONFIRMED: kein NO_CALIBRATION, aber spl_calibration_confirmed ist false.
     PPO_UNVERIFIED: Abfrage mit ppo ≠ 3.
     REW_PRE_540: rew_version ist erkennbar älter als 5.40 (§14.3, Version 1.5).
@@ -103,7 +109,12 @@ def measurement_flags(source: SourceInfo, user_input: UserInput) -> tuple[str, .
     """
     flags: list[str] = []
     offset = source.spl_offset_db
-    if source.mic_cal_path is None or source.mic_cal_path == NO_CAL_FILE or offset is None or not is_finite_number(offset):
+    if (
+        source.mic_cal_path is None
+        or source.mic_cal_path == NO_CAL_FILE
+        or offset is None
+        or not is_finite_number(offset)
+    ):
         flags.append(NO_CALIBRATION)
     elif not user_input.spl_calibration_confirmed:
         flags.append(CALIBRATION_UNCONFIRMED)
@@ -119,17 +130,24 @@ def measurement_flags(source: SourceInfo, user_input: UserInput) -> tuple[str, .
 
 def spl_output_allowed(measurement_flags_: tuple[str, ...]) -> bool:
     """SPL wird nur ausgegeben, ohne NO_CALIBRATION und ohne CALIBRATION_UNCONFIRMED (§6)."""
-    return NO_CALIBRATION not in measurement_flags_ and CALIBRATION_UNCONFIRMED not in measurement_flags_
+    return (
+        NO_CALIBRATION not in measurement_flags_
+        and CALIBRATION_UNCONFIRMED not in measurement_flags_
+    )
 
 
 def noise_limited_share(points: tuple[DistortionPoint, ...]) -> tuple[int, float]:
-    """(Anzahl, Anteil in %) mit einer Nachkommastelle, Nenner = alle Punkte inkl. NO_HARMONICS (§6.1)."""
+    """(Anzahl, Anteil in %) mit einer Nachkommastelle, Nenner = alle Punkte inkl. NO_HARMONICS
+    (§6.1).
+    """
     n = sum(NOISE_LIMITED in p.quality_flags for p in points)
     return n, round(100 * n / len(points), 1)
 
 
 def comparison_grid_flags(first: DistortionCurve, second: DistortionCurve) -> tuple[str, ...]:
-    """Vergleichsebene: GRID_MISMATCH bei unterschiedlichem Frequenzraster, VERSION_MIX bei verschiedenen REW-Versionen."""
+    """Vergleichsebene: GRID_MISMATCH bei unterschiedlichem Frequenzraster, VERSION_MIX bei
+    verschiedenen REW-Versionen.
+    """
     flags: list[str] = []
     if tuple(p.freq_hz for p in first.points) != tuple(p.freq_hz for p in second.points):
         flags.append(GRID_MISMATCH)

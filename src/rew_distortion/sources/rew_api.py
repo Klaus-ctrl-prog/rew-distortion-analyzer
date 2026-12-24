@@ -12,7 +12,12 @@ import http.client
 import urllib.error
 import urllib.request
 
-from ..exceptions import ApiRedirectRejectedError, ApiUnavailableError, FileTooLargeError, InvalidValueError
+from ..exceptions import (
+    ApiRedirectRejectedError,
+    ApiUnavailableError,
+    FileTooLargeError,
+    InvalidValueError,
+)
 from ..parsers import check_http_status
 from ..parsers.measurements import _UUID
 from ..provenance import RawResponse
@@ -63,7 +68,8 @@ def _send(opener, url: str, limit: int) -> tuple[int, bytes]:
 def fetch_measurement(uuid: str, *, port: int = DEFAULT_PORT, opener=None):
     """Lädt die fünf Antworten einer Messung per GET und liefert die ``DistortionCurve``.
 
-    ``opener`` dient den Tests; ohne Angabe wird ein Opener ohne Proxy und ohne Weiterleitung benutzt.
+    ``opener`` dient den Tests; ohne Angabe wird ein Opener ohne Proxy und ohne Weiterleitung
+    benutzt.
     """
     if not isinstance(uuid, str) or not _UUID.fullmatch(uuid):
         raise InvalidValueError("UUID-Format ungültig")
@@ -76,6 +82,10 @@ def fetch_measurement(uuid: str, *, port: int = DEFAULT_PORT, opener=None):
     responses: dict[str, RawResponse] = {}
     for role in ROLES:
         status, body = _send(opener, base + paths[role], MAX_FILE_BYTES)
-        check_http_status(status, body)  # vor dem Parsen; 404 mit message ergibt MEASUREMENT_NOT_FOUND
-        responses[role] = RawResponse.from_bytes(paths[role], status, _now_utc(), body, source_kind="rew_api")
+        check_http_status(
+            status, body
+        )  # vor dem Parsen; 404 mit message ergibt MEASUREMENT_NOT_FOUND
+        responses[role] = RawResponse.from_bytes(
+            paths[role], status, _now_utc(), body, source_kind="rew_api"
+        )
     return assemble_measurement(responses, uuid=uuid)

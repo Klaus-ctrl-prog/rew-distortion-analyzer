@@ -1,6 +1,7 @@
 """Gemeinsame Assembly für Stufe 2a und 2b (FESTLEGUNG): fünf ``RawResponse`` → ``DistortionCurve``.
 
-Nutzt ausschließlich die bestehenden Parser. Prüfreihenfolge: zuerst die Strukturprüfung der festen Pfade (INVALID_DATA_LAYOUT), dann Parser-Fehler, danach der
+Nutzt ausschließlich die bestehenden Parser. Prüfreihenfolge: zuerst die Strukturprüfung der festen
+Pfade (INVALID_DATA_LAYOUT), dann Parser-Fehler, danach der
 UUID-Abgleich (Summary, Liste, Endpunktpfade), weil dieser die geparste Summary braucht.
 """
 
@@ -25,9 +26,15 @@ def _path_only(request_path: str) -> str:
     return request_path.split("?", 1)[0]
 
 
-def assemble_measurement(responses: Mapping[str, RawResponse], *, uuid: str, ppo: int = PPO) -> DistortionCurve:
-    """Baut die Kurve einer Messung. ``uuid`` ist die beanspruchte Identität (z. B. aus dem Manifest)."""
-    if set(responses) != set(ROLES) or not all(isinstance(r, RawResponse) for r in responses.values()):
+def assemble_measurement(
+    responses: Mapping[str, RawResponse], *, uuid: str, ppo: int = PPO
+) -> DistortionCurve:
+    """Baut die Kurve einer Messung. ``uuid`` ist die beanspruchte Identität (z. B. aus dem
+    Manifest).
+    """
+    if set(responses) != set(ROLES) or not all(
+        isinstance(r, RawResponse) for r in responses.values()
+    ):
         raise InvalidDataLayoutError()
     # Festlegung (Spezifikation §2): feste Endpunkte für Version und Messungsliste; kein UUID-Bezug.
     if _path_only(responses["version"].request_path) != "/version":
