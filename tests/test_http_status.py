@@ -1,7 +1,11 @@
 """HTTP-Status-Bewertung (Spezifikation 1.3, §2). Keine Netzwerkzugriffe."""
 
 import pytest
-from rew_distortion.exceptions import InvalidDataLayoutError, MeasurementNotFoundError, UnexpectedHttpStatusError
+from rew_distortion.exceptions import (
+    InvalidDataLayoutError,
+    MeasurementNotFoundError,
+    UnexpectedHttpStatusError,
+)
 from rew_distortion.parsers import check_http_status
 
 

@@ -25,12 +25,20 @@ def _ppo_query_values(request_path: str) -> list[str]:
     try:
         query = urlsplit(request_path).query
     except ValueError:  # z. B. ungültige IPv6-Notation im Pfad
-        raise InvalidValueError("ppo passt nicht zum Abfrageparameter der Distortion-Antwort") from None
-    return [value for name, value in parse_qsl(query, keep_blank_values=True) if name.casefold() == "ppo"]
+        raise InvalidValueError(
+            "ppo passt nicht zum Abfrageparameter der Distortion-Antwort"
+        ) from None
+    return [
+        value
+        for name, value in parse_qsl(query, keep_blank_values=True)
+        if name.casefold() == "ppo"
+    ]
 
 
 def _as_float_or_nonfinite(value: object, name: str) -> float:
-    """Zahl als float; nicht endliche Werte bleiben erhalten, übergroße Ganzzahlen werden zu ±inf (N12)."""
+    """Zahl als float; nicht endliche Werte bleiben erhalten, übergroße Ganzzahlen werden zu ±inf
+    (N12).
+    """
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise TypeError(f"{name} muss eine Zahl sein")
     try:
@@ -41,9 +49,11 @@ def _as_float_or_nonfinite(value: object, name: str) -> float:
 
 @dataclass(frozen=True)
 class MeasurementRef:
-    """``uuid`` ist der Zugriffsschlüssel **dieser Abrufsitzung** und adressiert innerhalb der Sitzung eindeutig.
+    """``uuid`` ist der Zugriffsschlüssel **dieser Abrufsitzung** und adressiert innerhalb der
+    Sitzung eindeutig.
 
-    Dauerhafte Identität über Sitzungen hinweg: ``identity.durable_identity`` (Daten-SHA-256 + Merkmale),
+    Dauerhafte Identität über Sitzungen hinweg: ``identity.durable_identity`` (Daten-SHA-256 +
+    Merkmale),
     FESTLEGUNG 13.12.2026. ``title`` und ``notes`` dienen nur der Anzeige (§3).
     """
 
@@ -77,10 +87,17 @@ class SourceInfo:
     placeholder_fields: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
-        for name in ("raw_version", "raw_measurement_list", "raw_summary", "raw_distortion_dbfs", "raw_distortion_pct"):
+        for name in (
+            "raw_version",
+            "raw_measurement_list",
+            "raw_summary",
+            "raw_distortion_dbfs",
+            "raw_distortion_pct",
+        ):
             if not isinstance(getattr(self, name), RawResponse):
                 raise TypeError(f"{name} muss eine RawResponse sein")
-        # N12: Pflichtzahlen müssen endlich und darstellbar sein; optionale Offsets dürfen nicht endlich sein
+        # N12: Pflichtzahlen müssen endlich und darstellbar sein; optionale Offsets dürfen nicht
+        # endlich sein
         # (NO_CALIBRATION, §6), übergroße Ganzzahlen werden zu ±inf normalisiert.
         for name in ("sample_rate", "start_freq", "end_freq"):
             object.__setattr__(self, name, require_finite(getattr(self, name), name))
@@ -94,13 +111,20 @@ class SourceInfo:
             ppo_text = str(self.ppo)
         except ValueError:  # Python-Grenze für int→str bei sehr großen Zahlen
             raise InvalidValueError("ppo ist außerhalb des zulässigen Bereichs") from None
-        # FESTLEGUNG (N6): ppo muss mit dem Abfrageparameter der beiden Distortion-Antworten übereinstimmen.
+        # FESTLEGUNG (N6): ppo muss mit dem Abfrageparameter der beiden Distortion-Antworten
+        # übereinstimmen.
         for raw in (self.raw_distortion_dbfs, self.raw_distortion_pct):
             values = _ppo_query_values(raw.request_path)
-            # Genau ein ppo-Parameter, kanonisch geschrieben und gleich dem ppo der Quelle (String-Vergleich, kein int()).
-            if (len(values) != 1 or _PPO_CANONICAL.fullmatch(values[0]) is None
-                    or values[0] != ppo_text):
-                raise InvalidValueError("ppo passt nicht zum Abfrageparameter der Distortion-Antwort")
+            # Genau ein ppo-Parameter, kanonisch geschrieben und gleich dem ppo der Quelle
+            # (String-Vergleich, kein int()).
+            if (
+                len(values) != 1
+                or _PPO_CANONICAL.fullmatch(values[0]) is None
+                or values[0] != ppo_text
+            ):
+                raise InvalidValueError(
+                    "ppo passt nicht zum Abfrageparameter der Distortion-Antwort"
+                )
 
 
 @dataclass(frozen=True)
@@ -112,7 +136,9 @@ class UserInput:
 
 @dataclass(frozen=True)
 class HarmonicProfile:
-    """Harmonischenprofil (§5.3). Anteile, even, odd und H2_H3_db sind None bei PROFILE_INCOMPLETE."""
+    """Harmonischenprofil (§5.3). Anteile, even, odd und H2_H3_db sind None bei
+    PROFILE_INCOMPLETE.
+    """
 
     harmonic_set: frozenset[int]
     amplitudes: Mapping[int, float] = field(repr=False)
@@ -171,7 +197,9 @@ class DistortionPoint:
 
 @dataclass(frozen=True)
 class DistortionCurve:
-    """Eine Messung als Kurve (§3). Frequenzen streng steigend. Messungsflags stehen in ``quality_flags``."""
+    """Eine Messung als Kurve (§3). Frequenzen streng steigend. Messungsflags stehen in
+    ``quality_flags``.
+    """
 
     ref: MeasurementRef
     source: SourceInfo

@@ -93,7 +93,9 @@ def fundamental_dip_points(
     harmonics: Sequence[int] = DEFAULT_HARMONICS,
     dip_threshold_db: float = DEFAULT_DIP_THRESHOLD_DB,
 ) -> list[dict]:
-    """Punkte, deren relativer Klirr um ≥ Schwelle vom EID-Bezug abweicht (Hinweis, kein Ausschluss)."""
+    """Punkte, deren relativer Klirr um ≥ Schwelle vom EID-Bezug abweicht (Hinweis, kein
+    Ausschluss).
+    """
     out = []
     for p in curve.points:
         for n in harmonics:
@@ -173,7 +175,9 @@ def distance_test(
                 results.append(DistanceResult(f, n, d_level, None, None, None, OUTSIDE_RANGE))
                 continue
             if _harmonic_noise_limited(pn, n) or _harmonic_noise_limited(pf, n):
-                results.append(DistanceResult(f, n, d_level, None, None, None, NOISE_LIMITED_RESULT))
+                results.append(
+                    DistanceResult(f, n, d_level, None, None, None, NOISE_LIMITED_RESULT)
+                )
                 continue
             near_nf = fund_at(near.points, n * f)
             far_nf = fund_at(far.points, n * f)
@@ -193,7 +197,9 @@ def distance_test(
                 verdict = MIC_DISTORTION_DOMINANT
             else:
                 verdict = INCONCLUSIVE
-            results.append(DistanceResult(f, n, d_level, d_rel, pred_spk, pred_mic, verdict, interpolated))
+            results.append(
+                DistanceResult(f, n, d_level, d_rel, pred_spk, pred_mic, verdict, interpolated)
+            )
     return results
 
 
@@ -210,8 +216,11 @@ def summarize(results: Sequence[DistanceResult]) -> dict:
         key = f"H{res.harmonic}" + (" (interpoliert)" if res.interpolated else "")
         counts = by_n.setdefault(key, {})
         counts[res.verdict] = counts.get(res.verdict, 0) + 1
-    judged = [r.verdict for r in results
-              if not r.interpolated and r.verdict in (SPEAKER, MIC_DISTORTION_DOMINANT, INCONCLUSIVE)]
+    judged = [
+        r.verdict
+        for r in results
+        if not r.interpolated and r.verdict in (SPEAKER, MIC_DISTORTION_DOMINANT, INCONCLUSIVE)
+    ]
     n_mic = judged.count(MIC_DISTORTION_DOMINANT)
     n_spk = judged.count(SPEAKER)
     if n_mic >= MIN_VERDICT_POINTS and n_mic >= MIN_MIC_SHARE * len(judged):
@@ -220,7 +229,13 @@ def summarize(results: Sequence[DistanceResult]) -> dict:
         overall = SPEAKER
     else:
         overall = INCONCLUSIVE
-    return {"counts": by_n, "overall": overall, "n_judged": len(judged), "n_mic": n_mic, "n_speaker": n_spk}
+    return {
+        "counts": by_n,
+        "overall": overall,
+        "n_judged": len(judged),
+        "n_mic": n_mic,
+        "n_speaker": n_spk,
+    }
 
 
 def build_chain_report(
@@ -270,9 +285,11 @@ def to_markdown(report: dict) -> str:
         "",
         report["hinweis"],
         "",
-        f"Nah: `{report['near_uuid']}` · Fern: `{report['far_uuid']}` · R = {report['repeatability_db']} dB",
+        f"Nah: `{report['near_uuid']}` · Fern: `{report['far_uuid']}` · R = "
+        f"{report['repeatability_db']} dB",
         "",
-        f"Daten-SHA-256 nah `{report['near_identity']['daten_sha256'][:16]}…` · fern `{report['far_identity']['daten_sha256'][:16]}…` (UUIDs sind Sitzungsschlüssel)",
+        f"Daten-SHA-256 nah `{report['near_identity']['daten_sha256'][:16]}…` · fern "
+        f"`{report['far_identity']['daten_sha256'][:16]}…` (UUIDs sind Sitzungsschlüssel)",
         "",
         f"Gemeinsame Frequenzen: {report['n_common_freqs']} (nur nah: {report['n_near_only']}, "
         f"nur fern: {report['n_far_only']})",
@@ -300,7 +317,9 @@ _FORBIDDEN_OUT_PARTS = frozenset({"fixtures"})
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Kommandozeile: ``--near``/``--far`` (Verzeichnisse) oder ``--near-uuid``/``--far-uuid`` (nur GET)."""
+    """Kommandozeile: ``--near``/``--far`` (Verzeichnisse) oder ``--near-uuid``/``--far-uuid``
+    (nur GET).
+    """
     import argparse
     import json
     import os
@@ -314,13 +333,18 @@ def main(argv: list[str] | None = None) -> int:
 
     parser = argparse.ArgumentParser(
         prog="python -m rew_distortion.chain_check",
-        description="Messketten-Prüfung: Abstandstest (nah/fern) und Raum-Dip-Hinweis (Spezifikation §13).",
+        description=(
+            "Messketten-Prüfung: Abstandstest (nah/fern) und Raum-Dip-Hinweis (Spezifikation "
+            "§13)."
+        ),
     )
     parser.add_argument("--near", help="Messungsverzeichnis, Mikrofon nah (Dateiquelle)")
     parser.add_argument("--far", help="Messungsverzeichnis, Mikrofon fern (Dateiquelle)")
     parser.add_argument("--near-uuid", help="UUID, Mikrofon nah (UUID-Modus)")
     parser.add_argument("--far-uuid", help="UUID, Mikrofon fern (UUID-Modus)")
-    parser.add_argument("--port", type=int, default=None, help="Port der lokalen REW-API (nur UUID-Modus)")
+    parser.add_argument(
+        "--port", type=int, default=None, help="Port der lokalen REW-API (nur UUID-Modus)"
+    )
     parser.add_argument("--repeatability-db", type=float, default=DEFAULT_REPEATABILITY_DB)
     parser.add_argument("--dip-threshold-db", type=float, default=DEFAULT_DIP_THRESHOLD_DB)
     parser.add_argument("--band", type=float, nargs=2, metavar=("F_MIN", "F_MAX"), default=None)
@@ -352,12 +376,18 @@ def main(argv: list[str] | None = None) -> int:
         if not 1 <= port <= 65535:
             print("Fehler: PORT_RANGE", file=sys.stderr)
             return 2
-    if not (math.isfinite(args.repeatability_db) and args.repeatability_db > 0
-            and math.isfinite(args.dip_threshold_db) and args.dip_threshold_db > 0):
+    if not (
+        math.isfinite(args.repeatability_db)
+        and args.repeatability_db > 0
+        and math.isfinite(args.dip_threshold_db)
+        and args.dip_threshold_db > 0
+    ):
         print("Fehler: THRESHOLD_RANGE", file=sys.stderr)
         return 2
     band = tuple(args.band) if args.band else None
-    if band is not None and not (math.isfinite(band[0]) and math.isfinite(band[1]) and 0 < band[0] < band[1]):
+    if band is not None and not (
+        math.isfinite(band[0]) and math.isfinite(band[1]) and 0 < band[0] < band[1]
+    ):
         print("Fehler: BAND_RANGE", file=sys.stderr)
         return 2
     parts = set(os.path.normcase(os.path.realpath(args.out)).split(os.sep))
@@ -380,7 +410,11 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         report = build_chain_report(
-            near, far, repeatability_db=args.repeatability_db, dip_threshold_db=args.dip_threshold_db, band_hz=band
+            near,
+            far,
+            repeatability_db=args.repeatability_db,
+            dip_threshold_db=args.dip_threshold_db,
+            band_hz=band,
         )
     except ValueError:  # z. B. nicht streng steigende Frequenzen; Meldung ohne Pfad
         print("Fehler: INVALID_VALUE", file=sys.stderr)
@@ -395,7 +429,10 @@ def main(argv: list[str] | None = None) -> int:
     except OSError:
         print("Fehler: Ausgabe nicht schreibbar", file=sys.stderr)
         return 1
-    print(f"geschrieben: messkette.json, messkette.md · Gesamturteil {report['distance_test']['summary']['overall']}")
+    print(
+        "geschrieben: messkette.json, messkette.md · Gesamturteil "
+        f"{report['distance_test']['summary']['overall']}"
+    )
     return 0
 
 

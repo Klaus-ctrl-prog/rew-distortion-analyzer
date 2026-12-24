@@ -18,10 +18,14 @@ U2 = "22222222-2222-4222-8222-222222222222"
 
 
 def _refs(summary: bytes, **kw):
-    base: dict[str, Any] = dict(raw_version=raw("/version", b"{}"), raw_measurement_list=raw("/measurements", b"{}"),
-                raw_distortion_dbfs=raw(f"/measurements/{SYNTH_UUID}/distortion?unit=dBFS&ppo=3", b"{}"),
-                raw_distortion_pct=raw(f"/measurements/{SYNTH_UUID}/distortion?unit=percent&ppo=3", b"{}"),
-                api_version="0.9.8", ppo=3)
+    base: dict[str, Any] = dict(
+        raw_version=raw("/version", b"{}"),
+        raw_measurement_list=raw("/measurements", b"{}"),
+        raw_distortion_dbfs=raw(f"/measurements/{SYNTH_UUID}/distortion?unit=dBFS&ppo=3", b"{}"),
+        raw_distortion_pct=raw(f"/measurements/{SYNTH_UUID}/distortion?unit=percent&ppo=3", b"{}"),
+        api_version="0.9.8",
+        ppo=3,
+    )
     base.update(kw)
     return parse_summary(raw(f"/measurements/{SYNTH_UUID}", summary), **base)
 

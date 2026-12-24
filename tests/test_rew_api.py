@@ -12,7 +12,12 @@ import urllib.request
 import pytest
 from rew_distortion.exceptions import InvalidValueError, RewDistortionError
 from rew_distortion.sources.file_loader import MAX_FILE_BYTES, _endpoint_paths, load_file_curve
-from rew_distortion.sources.rew_api import DEFAULT_PORT, _default_opener, _NoRedirect, fetch_measurement
+from rew_distortion.sources.rew_api import (
+    DEFAULT_PORT,
+    _default_opener,
+    _NoRedirect,
+    fetch_measurement,
+)
 
 from synthetic import SYNTH_UUID, distortion_bytes, summary_bytes
 
@@ -169,7 +174,9 @@ class BrokenBody(FakeResponse):
 
 
 def test_http_error_404_with_message_is_measurement_not_found():
-    err = urllib.error.HTTPError(BASE, 404, "Not Found", {}, io.BytesIO(b'{"message": "nicht gefunden"}'))
+    err = urllib.error.HTTPError(
+        BASE, 404, "Not Found", {}, io.BytesIO(b'{"message": "nicht gefunden"}')
+    )
     opener = FakeOpener(make_table({"summary": err}))
     with pytest.raises(RewDistortionError) as exc:
         fetch_measurement(U, opener=opener)
@@ -201,7 +208,8 @@ def test_port_as_string_is_rejected_before_any_request():
 def test_default_opener_has_no_proxy_and_no_redirect():
     opener = _default_opener()
     assert any(isinstance(h, _NoRedirect) for h in opener.handlers)
-    # Ein ProxyHandler({}) ohne Einträge wird vom Opener nicht registriert: kein Proxy, auch nicht aus der Umgebung.
+    # Ein ProxyHandler({}) ohne Einträge wird vom Opener nicht registriert: kein Proxy, auch nicht
+    # aus der Umgebung.
     assert not any(isinstance(h, urllib.request.ProxyHandler) for h in opener.handlers)
 
 

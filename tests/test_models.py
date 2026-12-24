@@ -59,8 +59,12 @@ _FIELD = {"dbfs": "raw_distortion_dbfs", "pct": "raw_distortion_pct"}
 
 
 def _source_with_query(side: str, query: str):
-    """Quelle mit einem der beiden Distortion-Pfade; ``query`` steht nach ``unit=…`` (leer = kein Zusatz)."""
-    path = f"/measurements/{SYNTH_UUID}/distortion?unit={_UNIT[side]}" + (f"&{query}" if query else "")
+    """Quelle mit einem der beiden Distortion-Pfade; ``query`` steht nach ``unit=…`` (leer = kein
+    Zusatz).
+    """
+    path = f"/measurements/{SYNTH_UUID}/distortion?unit={_UNIT[side]}" + (
+        f"&{query}" if query else ""
+    )
     raw = RawResponse.from_bytes(path, 200, TS, b"{}")
     changes: dict[str, Any] = {_FIELD[side]: raw}
     return dataclasses.replace(make_source(), **changes)
@@ -126,8 +130,11 @@ def test_calibration_path_hidden_in_repr():
 
 def test_curve_carries_ref_source_and_points():
     src = make_source()
-    curve = DistortionCurve(ref=MeasurementRef(uuid=src.raw_summary.request_path, title="t"), source=src,
-                            points=(_point(100.0), _point(200.0)))
+    curve = DistortionCurve(
+        ref=MeasurementRef(uuid=src.raw_summary.request_path, title="t"),
+        source=src,
+        points=(_point(100.0), _point(200.0)),
+    )
     assert len(curve.points) == 2 and curve.quality_flags == ()
 
 
@@ -172,4 +179,6 @@ def test_point_is_immutable():
 
 def test_has_harmonics_follows_harmonic_dict():
     assert _point(100.0).has_harmonics is False
-    assert _point(100.0, harmonics_dbfs={2: -50.0}, rew_harmonics_pct={2: 0.3}).has_harmonics is True
+    assert (
+        _point(100.0, harmonics_dbfs={2: -50.0}, rew_harmonics_pct={2: 0.3}).has_harmonics is True
+    )

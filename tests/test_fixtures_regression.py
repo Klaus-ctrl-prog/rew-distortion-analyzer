@@ -45,9 +45,15 @@ EXPECTED_HN_VALUES = 1715
 EXPECTED_NOISE_VALUES = 270
 
 # §8.3, je Fixture, sortiert (Zuordnung zu Titeln ohne lokale Summaries nicht möglich)
-EXPECTED_THD = sorted([0.888428, 0.953735, 0.917225, 0.761020, 0.892416, 0.939187, 0.917631, 0.879119, 0.958091])
-EXPECTED_HN = sorted([0.982240, 0.990815, 0.965831, 0.994840, 0.988072, 0.950377, 0.977866, 0.959021, 0.982332])
-EXPECTED_NOISE = sorted([0.942330, 0.776234, 0.927175, 0.992611, 0.923973, 0.906426, 0.923506, 0.832241, 0.947104])
+EXPECTED_THD = sorted(
+    [0.888428, 0.953735, 0.917225, 0.761020, 0.892416, 0.939187, 0.917631, 0.879119, 0.958091]
+)
+EXPECTED_HN = sorted(
+    [0.982240, 0.990815, 0.965831, 0.994840, 0.988072, 0.950377, 0.977866, 0.959021, 0.982332]
+)
+EXPECTED_NOISE = sorted(
+    [0.942330, 0.776234, 0.927175, 0.992611, 0.923973, 0.906426, 0.923506, 0.832241, 0.947104]
+)
 SPL_OFFSET_CANDIDATES = (126.627, 125.627)
 SPL_TOL = 0.0015
 TS = "2026-11-27T11:25:56.032+00:00"
@@ -78,31 +84,57 @@ def measurements():
 
 @pytest.fixture(scope="module")
 def analyzed(measurements):
-    """Kurven über den gesamten Weg Rohbytes → Analyse. Platzhalter nur für Felder, die nicht in Git liegen."""
+    """Kurven über den gesamten Weg Rohbytes → Analyse. Platzhalter nur für Felder, die nicht in
+    Git liegen.
+    """
     version_msg = parse_version((GIT / "00_version.body").read_bytes())
-    raw_version = RawResponse.from_bytes("/version", 200, TS, (GIT / "00_version.body").read_bytes())
+    raw_version = RawResponse.from_bytes(
+        "/version", 200, TS, (GIT / "00_version.body").read_bytes()
+    )
     raw_list = RawResponse.from_bytes("/measurements", 200, TS, b"{}", placeholder=True)
     curves = []
     for uuid, _, _, points in measurements:
         parts = _read_measurements()[uuid]
         raw_dbfs = RawResponse.from_bytes(parts["dBFS"][1], 200, TS, parts["dBFS"][0])
         raw_pct = RawResponse.from_bytes(parts["percent"][1], 200, TS, parts["percent"][0])
-        raw_summary = RawResponse.from_bytes(f"/measurements/{uuid}", 200, TS, b'{"placeholder": true}',
-                                             placeholder=True)
+        raw_summary = RawResponse.from_bytes(
+            f"/measurements/{uuid}", 200, TS, b'{"placeholder": true}', placeholder=True
+        )
         ppo = int(re.search(r"ppo=(\d+)", parts["dBFS"][1]).group(1))
         src = SourceInfo(
-            raw_version=raw_version, raw_measurement_list=raw_list, raw_summary=raw_summary,
-            raw_distortion_dbfs=raw_dbfs, raw_distortion_pct=raw_pct,
+            raw_version=raw_version,
+            raw_measurement_list=raw_list,
+            raw_summary=raw_summary,
+            raw_distortion_dbfs=raw_dbfs,
+            raw_distortion_pct=raw_pct,
             api_version=version_msg,
             rew_version="unbekannt (Summary nicht in Git)",
-            sample_rate=1.0, start_freq=1.0, end_freq=1.0,  # Platzhalter, siehe placeholder_fields
-            date="unbekannt (Summary nicht in Git)", ppo=ppo,
-            mic_cal_path=None, spl_offset_db=None,
-            placeholder_fields=("rew_version", "date", "sample_rate", "start_freq", "end_freq",
-                                "mic_cal_path", "spl_offset_db"),
+            sample_rate=1.0,
+            start_freq=1.0,
+            end_freq=1.0,  # Platzhalter, siehe placeholder_fields
+            date="unbekannt (Summary nicht in Git)",
+            ppo=ppo,
+            mic_cal_path=None,
+            spl_offset_db=None,
+            placeholder_fields=(
+                "rew_version",
+                "date",
+                "sample_rate",
+                "start_freq",
+                "end_freq",
+                "mic_cal_path",
+                "spl_offset_db",
+            ),
         )
-        curves.append(analyze_curve(MeasurementRef(uuid, uuid), src, points,
-                                    UserInput(spl_calibration_confirmed=False), noise_threshold_db=20.0))
+        curves.append(
+            analyze_curve(
+                MeasurementRef(uuid, uuid),
+                src,
+                points,
+                UserInput(spl_calibration_confirmed=False),
+                noise_threshold_db=20.0,
+            )
+        )
     return tuple(curves)
 
 
@@ -112,7 +144,9 @@ def test_git_candidate_count_is_19():
 
 def test_each_body_matches_its_meta_hash_and_length():
     for body in sorted(GIT.glob("*.body")):
-        meta = json.loads(body.with_suffix("").with_suffix(".meta.json").read_text(encoding="utf-8"))
+        meta = json.loads(
+            body.with_suffix("").with_suffix(".meta.json").read_text(encoding="utf-8")
+        )
         data = body.read_bytes()
         assert hashlib.sha256(data).hexdigest() == meta["raw_sha256"], body.name
         assert len(data) == meta["byte_length"], body.name
@@ -196,10 +230,14 @@ def test_spl_offset_is_consistent_within_measurement_and_matches_one_candidate(m
     candidates_used = set()
     for uuid, _, pct, pts in measurements:
         implied = [row[1] - p.fund_dbfs + _SQRT2_DB for p, row in zip(pts, pct.rows, strict=True)]
-        assert max(implied) - min(implied) <= 2 * SPL_TOL, f"Messung {uuid[:8]}: Offset nicht konstant"
+        assert max(implied) - min(implied) <= 2 * SPL_TOL, (
+            f"Messung {uuid[:8]}: Offset nicht konstant"
+        )
         fits = []
         for c in SPL_OFFSET_CANDIDATES:
-            worst = max(abs(fund_spl(p.fund_dbfs, c) - row[1]) for p, row in zip(pts, pct.rows, strict=True))
+            worst = max(
+                abs(fund_spl(p.fund_dbfs, c) - row[1]) for p, row in zip(pts, pct.rows, strict=True)
+            )
             if worst <= SPL_TOL:
                 fits.append(c)
         assert len(fits) == 1, f"Messung {uuid[:8]}: passt zu {fits}"
@@ -214,7 +252,10 @@ def test_spl_check_detects_one_db_formula_error(measurements):
         center = sum(implied) / len(implied)
         best = min(SPL_OFFSET_CANDIDATES, key=lambda c: abs(c - center))
         for shift in (1.0, -1.0):
-            worst = max(abs(fund_spl(p.fund_dbfs, best) + shift - row[1]) for p, row in zip(pts, pct.rows, strict=True))
+            worst = max(
+                abs(fund_spl(p.fund_dbfs, best) + shift - row[1])
+                for p, row in zip(pts, pct.rows, strict=True)
+            )
             assert worst > SPL_TOL, f"Messung {uuid[:8]}: ±1 dB Fehler bleibt unerkannt"
 
 
@@ -228,7 +269,9 @@ def test_pipeline_produces_report_for_every_fixture(analyzed):
 
 
 def test_rew_thd_dbfs_inconsistent_in_seven_and_two_fixtures(analyzed):
-    """§1 / §8.4: 7 von 9 Messungen sind fehlerhaft (Flag an jeder Zeile mit Harmonischen), 2 von 9 konsistent."""
+    """§1 / §8.4: 7 von 9 Messungen sind fehlerhaft (Flag an jeder Zeile mit Harmonischen), 2 von
+    9 konsistent.
+    """
     full = none = 0
     for curve in analyzed:
         rows = [p for p in curve.points if p.has_harmonics]
@@ -241,7 +284,9 @@ def test_rew_thd_dbfs_inconsistent_in_seven_and_two_fixtures(analyzed):
 
 
 def test_noise_limited_points_obey_threshold_rule(analyzed):
-    """NOISE_LIMITED genau dann, wenn noise_dbfs >= fund_dbfs − 20 dB. Mindestens eine Messung betroffen."""
+    """NOISE_LIMITED genau dann, wenn noise_dbfs >= fund_dbfs − 20 dB. Mindestens eine Messung
+    betroffen.
+    """
     total = 0
     for curve in analyzed:
         for p in curve.points:
@@ -252,9 +297,11 @@ def test_noise_limited_points_obey_threshold_rule(analyzed):
 
 
 def test_all_git_fixtures_share_one_frequency_grid(analyzed):
-    """Tatsache der Git-Fixtures: alle 9 Messungen haben dasselbe Raster (30 Zeilen, 20 Hz bis 16 kHz).
+    """Tatsache der Git-Fixtures: alle 9 Messungen haben dasselbe Raster (30 Zeilen, 20 Hz bis 16
+    kHz).
     GRID_MISMATCH tritt damit zwischen diesen Fixtures nicht auf. Die §6-Beobachtung zu Rastern
-    (L+R Feb 2, 33 Zeilen ab 10 Hz in einer früheren Auswertung) liegt nicht in Git und ist hier nicht prüfbar."""
+    (L+R Feb 2, 33 Zeilen ab 10 Hz in einer früheren Auswertung) liegt nicht in Git und ist hier
+    nicht prüfbar."""
     grids = {c.points and tuple(p.freq_hz for p in c.points) for c in analyzed}
     assert len(grids) == 1
     for i, a in enumerate(analyzed):

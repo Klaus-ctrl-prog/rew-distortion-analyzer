@@ -36,8 +36,14 @@ def test_type_is_checked_before_measurement_and_headers():
 
 
 def test_missing_measurement_key_is_not_an_error():
-    raw = b'{"type": "THD vs frequency with stimulus sine sweep", "columnHeaders": %s, "data": [[1000.0, -60.0, -70.0, -90.0]]}' % (
-        b'["Freq (Hz)", "Fundamental (dBFS)", "THD (dBFS)", "Noise (dBFS)", "H2 (dBFS)", "H3 (dBFS)", "H4 (dBFS)", "H5 (dBFS)", "H6 (dBFS)", "H7 (dBFS)", "H8 (dBFS)", "H9 (dBFS)"]'
+    raw = (
+        b'{"type": "THD vs frequency with stimulus sine sweep", "columnHeaders": %s, "data": '
+        b'[[1000.0, -60.0, -70.0, -90.0]]}'
+        % (
+            b'["Freq (Hz)", "Fundamental (dBFS)", "THD (dBFS)", "Noise (dBFS)", "H2 (dBFS)", "H3 '
+            b'(dBFS)", "H4 (dBFS)", "H5 (dBFS)", "H6 (dBFS)", "H7 (dBFS)", "H8 (dBFS)", "H9 '
+            b'(dBFS)"]'
+        )
     )
     assert len(parse_distortion(raw, "dBFS").rows) == 1
 
@@ -50,7 +56,10 @@ def test_wrong_headers_are_rejected():
 
 
 def test_missing_headers_are_unexpected():
-    raw = b'{"type": "THD vs frequency with stimulus sine sweep", "data": [[1000.0, -60.0, -70.0, -90.0]]}'
+    raw = (
+        b'{"type": "THD vs frequency with stimulus sine sweep", "data": [[1000.0, -60.0, -70.0, '
+        b'-90.0]]}'
+    )
     with pytest.raises(UnexpectedHeadersError):
         parse_distortion(raw, "dBFS")
 
@@ -110,7 +119,9 @@ def test_negative_dbfs_values_are_allowed():
 
 def test_non_increasing_frequencies_are_rejected():
     with pytest.raises(InvalidValueError):
-        parse_distortion(distortion_bytes([[1000.0, -60.0, -70.0, -90.0], [500.0, -60.0, -70.0, -90.0]]), "dBFS")
+        parse_distortion(
+            distortion_bytes([[1000.0, -60.0, -70.0, -90.0], [500.0, -60.0, -70.0, -90.0]]), "dBFS"
+        )
 
 
 def test_duplicate_keys_rejected():
@@ -146,5 +157,7 @@ def test_combine_rejects_different_row_lengths():
 
 def test_integer_and_float_spelling_of_same_frequency_are_equal():
     dbfs = parse_distortion(distortion_bytes([[1000, -60, -70, -90]]), "dBFS")
-    pct = parse_distortion(distortion_bytes([[1000.0, 0.1, 0.31, 0.003]], unit="percent"), "percent")
+    pct = parse_distortion(
+        distortion_bytes([[1000.0, 0.1, 0.31, 0.003]], unit="percent"), "percent"
+    )
     assert len(combine_units(dbfs, pct)) == 1

@@ -64,7 +64,9 @@ def analyze_curve(
     user_input: UserInput,
     noise_threshold_db: float,
 ) -> DistortionCurve:
-    """Kurve mit Messungsflags (Kalibrierung, ppo), verwendeter Schwelle und analysierten Punkten."""
+    """Kurve mit Messungsflags (Kalibrierung, ppo), verwendeter Schwelle und analysierten
+    Punkten.
+    """
     points = tuple(analyze_point(p, noise_threshold_db) for p in raw_points)
     return DistortionCurve(
         ref=ref,

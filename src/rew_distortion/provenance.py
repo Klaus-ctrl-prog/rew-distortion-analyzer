@@ -4,7 +4,8 @@
 Es wird nie über neu serialisiertes JSON gebildet.
 
 FESTLEGUNG dieser Implementierung: ``fetched_at_utc`` muss ein ISO-8601-Zeitstempel mit Offset 0
-sein (UTC). Naive Zeitstempel und andere Zeitzonen werden abgelehnt. Die Prüfung gilt im Konstruktor,
+sein (UTC). Naive Zeitstempel und andere Zeitzonen werden abgelehnt. Die Prüfung gilt im
+Konstruktor,
 also auch bei direktem Aufruf und bei ``dataclasses.replace`` (N8).
 """
 
@@ -51,7 +52,9 @@ class RawResponse:
             raise ValueError("source_kind muss 'rew_api' oder 'file' sein")
         if self.source_kind == "file":
             if self.http_status is not None:
-                raise ValueError("Datei-Antwort hat keinen HTTP-Status (http_status muss None sein)")
+                raise ValueError(
+                    "Datei-Antwort hat keinen HTTP-Status (http_status muss None sein)"
+                )
         elif not isinstance(self.http_status, int) or isinstance(self.http_status, bool):
             raise TypeError("http_status muss eine ganze Zahl sein")
         _require_utc(self.fetched_at_utc)
@@ -61,8 +64,15 @@ class RawResponse:
             raise ValueError("Provenienz passt nicht zu den Bytes (Länge oder SHA-256)")
 
     @classmethod
-    def from_bytes(cls, request_path: str, http_status: int | None, fetched_at_utc: str, raw_bytes: bytes,
-                   placeholder: bool = False, source_kind: str = "rew_api") -> "RawResponse":
+    def from_bytes(
+        cls,
+        request_path: str,
+        http_status: int | None,
+        fetched_at_utc: str,
+        raw_bytes: bytes,
+        placeholder: bool = False,
+        source_kind: str = "rew_api",
+    ) -> "RawResponse":
         if not isinstance(raw_bytes, (bytes, bytearray)):
             raise TypeError("raw_bytes muss bytes sein")
         data = bytes(raw_bytes)
@@ -79,4 +89,7 @@ class RawResponse:
 
     def verify(self) -> bool:
         """True, wenn Länge und SHA-256 der gespeicherten Bytes zur Provenienz passen."""
-        return len(self.raw_bytes) == self.byte_length and hashlib.sha256(self.raw_bytes).hexdigest() == self.raw_sha256
+        return (
+            len(self.raw_bytes) == self.byte_length
+            and hashlib.sha256(self.raw_bytes).hexdigest() == self.raw_sha256
+        )

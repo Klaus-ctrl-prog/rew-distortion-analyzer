@@ -16,7 +16,9 @@ def raw(path: str, body: bytes) -> RawResponse:
     return RawResponse.from_bytes(path, 200, TS, body)
 
 
-def distortion_bytes(rows, unit: str = "dBFS", *, type_: str = TYPE, headers=None, measurement: str = "synthetisch") -> bytes:
+def distortion_bytes(
+    rows, unit: str = "dBFS", *, type_: str = TYPE, headers=None, measurement: str = "synthetisch"
+) -> bytes:
     doc = {
         "measurement": measurement,
         "type": type_,
@@ -55,8 +57,12 @@ def make_source(*, ppo: int = 3, rew_version: str = "V5.40 beta 115", spl_offset
         raw_version=raw("/version", b'{"message": "5.40 Beta 135 API 0.9.8"}'),
         raw_measurement_list=raw("/measurements", b'{"1": {}}'),
         raw_summary=raw(f"/measurements/{title_uuid}", summary_bytes()),
-        raw_distortion_dbfs=raw(f"/measurements/{title_uuid}/distortion?unit=dBFS&ppo={ppo}", b"{}"),
-        raw_distortion_pct=raw(f"/measurements/{title_uuid}/distortion?unit=percent&ppo={ppo}", b"{}"),
+        raw_distortion_dbfs=raw(
+            f"/measurements/{title_uuid}/distortion?unit=dBFS&ppo={ppo}", b"{}"
+        ),
+        raw_distortion_pct=raw(
+            f"/measurements/{title_uuid}/distortion?unit=percent&ppo={ppo}", b"{}"
+        ),
         api_version="0.9.8",
         rew_version=rew_version,
         sample_rate=48000.0,

@@ -26,12 +26,16 @@ NOISE_THRESHOLD_DB = 20.0
 
 
 def analyze_for_comparison(curve: DistortionCurve) -> DistortionCurve:
-    """Analysiert eine Kurve aus der Dateiquelle (THD, Profil, Flags). Ohne diesen Schritt gäbe es kein ΔTHD."""
+    """Analysiert eine Kurve aus der Dateiquelle (THD, Profil, Flags). Ohne diesen Schritt gäbe
+    es kein ΔTHD.
+    """
     return analyze_curve(curve.ref, curve.source, curve.points, UserInput(), NOISE_THRESHOLD_DB)
 
 
 def profile_incomplete_freqs(comparison: CurveComparison) -> list[float]:
-    """Frequenzen gemeinsamer Punkte, an denen H3 in S∩ fehlt (PROFILE_INCOMPLETE, Spezifikation §12.2). Aufsteigend, ohne Duplikate."""
+    """Frequenzen gemeinsamer Punkte, an denen H3 in S∩ fehlt (PROFILE_INCOMPLETE, Spezifikation
+    §12.2). Aufsteigend, ohne Duplikate.
+    """
     return sorted({
         pc.freq_hz for pc in comparison.points
         if pc.profile is not None and PROFILE_INCOMPLETE in pc.profile.flags
@@ -67,7 +71,8 @@ def to_markdown(report: dict) -> str:
         "",
         report["hinweis"],
         "",
-        f"Referenz: `{report['reference_uuid']}` (Sitzungsschlüssel) · Daten-SHA-256 `{report['reference_identity']['daten_sha256'][:16]}…`",
+        f"Referenz: `{report['reference_uuid']}` (Sitzungsschlüssel) · Daten-SHA-256 "
+        f"`{report['reference_identity']['daten_sha256'][:16]}…`",
         "",
     ]
     for comp in report["comparisons"]:
@@ -77,16 +82,19 @@ def to_markdown(report: dict) -> str:
             f"- Daten-SHA-256 `{comp['second_identity']['daten_sha256'][:16]}…`",
             f"- gemeinsame Frequenzen: {comp['n_common_freqs']}",
             f"- Flags: {', '.join(comp['flags']) or 'keine'}",
-            f"- PROFILE_INCOMPLETE bei Frequenzen (Hz): {', '.join(f'{f:g}' for f in comp['profile_incomplete_freqs_hz']) or 'keine'}",
+            "- PROFILE_INCOMPLETE bei Frequenzen (Hz): "
+            f"{', '.join(f'{f:g}' for f in comp['profile_incomplete_freqs_hz']) or 'keine'}",
             "",
-            "| Band | n (THD) | ΔTHD Median (pp) | ΔTHD Max (pp) | Frequenz Max (Hz) | n (Hn) | ΔHn Median (dB) | ΔHn Max (dB) | Frequenz Max (Hz) |",
+            "| Band | n (THD) | ΔTHD Median (pp) | ΔTHD Max (pp) | Frequenz Max (Hz) | n (Hn) | "
+            "ΔHn Median (dB) | ΔHn Max (dB) | Frequenz Max (Hz) |",
             "|---|---|---|---|---|---|---|---|---|",
         ]
         for band in comp["bands"]:
             t, h = band["delta_thd_pp"], band["delta_hn_db"]
             lines.append(
                 f"| {band['band']} | {t['n']} | {_num(t['median_abs'])} | {_num(t['max_abs'])} | "
-                f"{_num(t['freq_at_max_hz'])} | {h['n']} | {_num(h['median_abs'])} | {_num(h['max_abs'])} | "
+                f"{_num(t['freq_at_max_hz'])} | {h['n']} | {_num(h['median_abs'])} | "
+                f"{_num(h['max_abs'])} | "
                 f"{_num(h['freq_at_max_hz'])} |"
             )
         lines.append("")

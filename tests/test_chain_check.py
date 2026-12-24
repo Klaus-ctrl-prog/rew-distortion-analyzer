@@ -1,4 +1,6 @@
-"""Stufe 4: Messketten-Prüfung (Spezifikation §13). Nur synthetische Kurven mit bekannter Ursache."""
+"""Stufe 4: Messketten-Prüfung (Spezifikation §13). Nur synthetische Kurven mit bekannter
+Ursache.
+"""
 
 import json
 import math
@@ -54,7 +56,8 @@ def _interp(table, f):
 
 
 def _curve(uuid, transfer, *, mic_rel=None, mic_ref_db=-30.0, spk=True, noise=NOISE):
-    """Grundwelle = Ansteuerung + H(f). Lautsprecherklirr läuft über H(n·f); Mikrofonklirr entsteht am
+    """Grundwelle = Ansteuerung + H(f). Lautsprecherklirr läuft über H(n·f); Mikrofonklirr entsteht
+    am
     Mikrofon und wächst mit (n−1) dB je dB Schalldruck (schwache Nichtlinearität)."""
     pts = []
     for f in GRID:
@@ -67,10 +70,21 @@ def _curve(uuid, transfer, *, mic_rel=None, mic_ref_db=-30.0, spk=True, noise=NO
             if mic_rel is not None:
                 parts.append(fund + mic_rel[n] + (n - 1) * (fund - mic_ref_db))
             harm[n] = 10 * math.log10(sum(10 ** (p / 10) for p in parts))
-        pts.append(DistortionPoint(freq_hz=f, fund_dbfs=fund, noise_dbfs=noise, rew_thd_pct=1.0,
-                                   rew_noise_pct=0.0, rew_thd_dbfs_raw=0.0, harmonics_dbfs=harm,
-                                   rew_harmonics_pct={n: 1.0 for n in harm}))
-    return analyze_curve(MeasurementRef(uuid, "synth"), make_source(), tuple(pts), UserInput(), 20.0)
+        pts.append(
+            DistortionPoint(
+                freq_hz=f,
+                fund_dbfs=fund,
+                noise_dbfs=noise,
+                rew_thd_pct=1.0,
+                rew_noise_pct=0.0,
+                rew_thd_dbfs_raw=0.0,
+                harmonics_dbfs=harm,
+                rew_harmonics_pct={n: 1.0 for n in harm},
+            )
+        )
+    return analyze_curve(
+        MeasurementRef(uuid, "synth"), make_source(), tuple(pts), UserInput(), 20.0
+    )
 
 
 def _verdicts(results, n=None):
@@ -108,9 +122,14 @@ class TestDistanceTest:
         assert _verdicts(distance_test(near, far)) == {NOISE_LIMITED_RESULT}
 
     def test_mixed_source_is_inconclusive_not_speaker(self):
-        # Lautsprecher- und Mikrofonklirr gleich stark: weder die eine noch die andere Hypothese passt.
-        far = _curve("f", _transfer(_room(1, 0.0), 0.0), mic_rel={2: -40.0, 3: -50.0}, mic_ref_db=-20.0)
-        near = _curve("n", _transfer(_room(1, 0.0), 6.0), mic_rel={2: -40.0, 3: -50.0}, mic_ref_db=-20.0)
+        # Lautsprecher- und Mikrofonklirr gleich stark: weder die eine noch die andere Hypothese
+        # passt.
+        far = _curve(
+            "f", _transfer(_room(1, 0.0), 0.0), mic_rel={2: -40.0, 3: -50.0}, mic_ref_db=-20.0
+        )
+        near = _curve(
+            "n", _transfer(_room(1, 0.0), 6.0), mic_rel={2: -40.0, 3: -50.0}, mic_ref_db=-20.0
+        )
         res = distance_test(near, far, harmonics=(2,))
         assert SPEAKER not in _verdicts(res)
 
@@ -164,16 +183,30 @@ class TestReportAndCli:
         assert report["n_common_freqs"] == len(GRID)
         assert {"near", "far"} == set(report["fundamental_dip"])
 
-    ROWS = [[200.0, -6.0, -40.0, -90.0, -46.0, -56.0], [400.0, -8.0, -40.0, -90.0, -46.0, -56.0],
-            [800.0, -10.0, -40.0, -90.0, -48.0, -58.0], [1200.0, -10.0, -40.0, -90.0, -48.0, -58.0]]
-    ROWS_NEAR = [[200.0, 0.0, -40.0, -90.0, -40.0, -50.0], [400.0, -2.0, -40.0, -90.0, -40.0, -50.0],
-                 [800.0, -4.0, -40.0, -90.0, -42.0, -52.0], [1200.0, -4.0, -40.0, -90.0, -42.0, -52.0]]
-    PCT = [[200.0, 90.0, 1.0, 0.01, 0.9, 0.3], [400.0, 90.0, 1.0, 0.01, 0.9, 0.3],
-           [800.0, 90.0, 1.0, 0.01, 0.9, 0.3], [1200.0, 90.0, 1.0, 0.01, 0.9, 0.3]]
+    ROWS = [
+        [200.0, -6.0, -40.0, -90.0, -46.0, -56.0],
+        [400.0, -8.0, -40.0, -90.0, -46.0, -56.0],
+        [800.0, -10.0, -40.0, -90.0, -48.0, -58.0],
+        [1200.0, -10.0, -40.0, -90.0, -48.0, -58.0],
+    ]
+    ROWS_NEAR = [
+        [200.0, 0.0, -40.0, -90.0, -40.0, -50.0],
+        [400.0, -2.0, -40.0, -90.0, -40.0, -50.0],
+        [800.0, -4.0, -40.0, -90.0, -42.0, -52.0],
+        [1200.0, -4.0, -40.0, -90.0, -42.0, -52.0],
+    ]
+    PCT = [
+        [200.0, 90.0, 1.0, 0.01, 0.9, 0.3],
+        [400.0, 90.0, 1.0, 0.01, 0.9, 0.3],
+        [800.0, 90.0, 1.0, 0.01, 0.9, 0.3],
+        [1200.0, 90.0, 1.0, 0.01, 0.9, 0.3],
+    ]
 
     def _dirs(self, tmp_path):
         far = _dir(tmp_path / "far", "00000000-0000-4000-8000-000000000021", self.ROWS, self.PCT)
-        near = _dir(tmp_path / "near", "00000000-0000-4000-8000-000000000022", self.ROWS_NEAR, self.PCT)
+        near = _dir(
+            tmp_path / "near", "00000000-0000-4000-8000-000000000022", self.ROWS_NEAR, self.PCT
+        )
         return near, far
 
     def test_cli_file_mode_deterministic_and_offline(self, tmp_path, monkeypatch):
@@ -194,17 +227,24 @@ class TestReportAndCli:
         text = (o1 / "messkette.json").read_text(encoding="utf-8")
         assert str(tmp_path) not in text and "synthetisch" not in text
         # Nah: Grundwelle +6 dB, H2/H3 relativ unverändert → Lautsprecher (H2 bei 200/400 Hz).
-        h2 = [p for p in json.loads(text)["distance_test"]["points"] if p["harmonic"] == 2 and p["freq_hz"] == 200.0]
+        h2 = [
+            p
+            for p in json.loads(text)["distance_test"]["points"]
+            if p["harmonic"] == 2 and p["freq_hz"] == 200.0
+        ]
         assert h2[0]["verdict"] == SPEAKER
 
-    @pytest.mark.parametrize("argv,code", [
-        (["--near", "a", "--far-uuid", "00000000-0000-4000-8000-000000000001"], 2),
-        (["--near", "a"], 2),
-        (["--near-uuid", "kein-uuid", "--far-uuid", "00000000-0000-4000-8000-000000000001"], 2),
-        (["--near", "a", "--far", "b", "--port", "4735"], 2),
-        (["--near", "a", "--far", "b", "--repeatability-db", "0"], 2),
-        (["--near", "a", "--far", "b", "--band", "600", "300"], 2),
-    ])
+    @pytest.mark.parametrize(
+        "argv,code",
+        [
+            (["--near", "a", "--far-uuid", "00000000-0000-4000-8000-000000000001"], 2),
+            (["--near", "a"], 2),
+            (["--near-uuid", "kein-uuid", "--far-uuid", "00000000-0000-4000-8000-000000000001"], 2),
+            (["--near", "a", "--far", "b", "--port", "4735"], 2),
+            (["--near", "a", "--far", "b", "--repeatability-db", "0"], 2),
+            (["--near", "a", "--far", "b", "--band", "600", "300"], 2),
+        ],
+    )
     def test_cli_input_errors_before_any_request(self, tmp_path, argv, code):
         assert main([*argv, "--out", str(tmp_path / "o")]) == code
         assert not (tmp_path / "o").exists()
@@ -217,7 +257,9 @@ class TestReportAndCli:
 def test_chain_check_source_has_no_write_methods():
     from pathlib import Path
 
-    src = (Path(__file__).resolve().parent.parent / "src" / "rew_distortion" / "chain_check.py").read_text(encoding="utf-8")
+    src = (
+        Path(__file__).resolve().parent.parent / "src" / "rew_distortion" / "chain_check.py"
+    ).read_text(encoding="utf-8")
     for word in ("POST", "PUT", "DELETE", "urlopen", "http.client"):
         assert word not in src
 
@@ -248,8 +290,11 @@ def _patch_api(monkeypatch):
     table, entries = {}, {}
     for uuid, rows in ((U_FAR, rows_far), (U_NEAR, rows_near)):
         entries[str(len(entries) + 1)] = {"uuid": uuid, "title": "synthetisch"}
-        bodies = {"summary": summary_bytes(uuid=uuid), "distortion_dbfs": distortion_bytes(rows, "dBFS"),
-                  "distortion_pct": distortion_bytes(pct, "percent")}
+        bodies = {
+            "summary": summary_bytes(uuid=uuid),
+            "distortion_dbfs": distortion_bytes(rows, "dBFS"),
+            "distortion_pct": distortion_bytes(pct, "percent"),
+        }
         for role, path in _endpoint_paths(uuid).items():
             if role in bodies:
                 table[API + path] = (200, bodies[role])
@@ -264,7 +309,9 @@ def _patch_api(monkeypatch):
 
 def _file_dirs(tmp_path):
     rows_far, rows_near, pct = _rows()
-    return _dir(tmp_path / "near", U_NEAR, rows_near, pct), _dir(tmp_path / "far", U_FAR, rows_far, pct)
+    return _dir(tmp_path / "near", U_NEAR, rows_near, pct), _dir(
+        tmp_path / "far", U_FAR, rows_far, pct
+    )
 
 
 def test_cli_uuid_mode_equals_file_mode_and_uses_only_get_on_localhost(tmp_path, monkeypatch):
@@ -296,7 +343,9 @@ def test_cli_uuid_mode_same_measurement_before_any_request(tmp_path, monkeypatch
 
 
 def test_cli_uuid_mode_rejects_uppercase_uuid_before_any_request(tmp_path, monkeypatch, capsys):
-    """REW liefert UUIDs klein; Grossbuchstaben gelten als Formatfehler (live bestaetigt 04.12.2026)."""
+    """REW liefert UUIDs klein; Grossbuchstaben gelten als Formatfehler (live bestaetigt
+    04.12.2026).
+    """
     opener = _patch_api(monkeypatch)
     upper = "0000000A-0000-4000-8000-00000000002B"
     assert main(["--near-uuid", U_NEAR, "--far-uuid", upper, "--out", str(tmp_path / "o")]) == 2
@@ -305,7 +354,21 @@ def test_cli_uuid_mode_rejects_uppercase_uuid_before_any_request(tmp_path, monke
 
 def test_cli_uuid_mode_rejects_port_out_of_range_before_any_request(tmp_path, monkeypatch, capsys):
     opener = _patch_api(monkeypatch)
-    assert main(["--near-uuid", U_NEAR, "--far-uuid", U_FAR, "--port", "70000", "--out", str(tmp_path / "o")]) == 2
+    assert (
+        main(
+            [
+                "--near-uuid",
+                U_NEAR,
+                "--far-uuid",
+                U_FAR,
+                "--port",
+                "70000",
+                "--out",
+                str(tmp_path / "o"),
+            ]
+        )
+        == 2
+    )
     assert "PORT_RANGE" in capsys.readouterr().err and opener.requests == []
 
 

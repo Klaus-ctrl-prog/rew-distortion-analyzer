@@ -61,7 +61,9 @@ def test_report_names_rew_value_and_bound_for_thd_check():
 def test_report_names_dbfs_value_and_raw_value():
     entry = curve_report(_curve_with_threshold())["points"][0]
     assert entry["rew_thd_dbfs_raw"] == -30.0
-    assert entry["thd_dbfs_from_harmonics"] == pytest.approx(thd_dbfs_from_harmonics(_curve_with_threshold().points[0]))
+    assert entry["thd_dbfs_from_harmonics"] == pytest.approx(
+        thd_dbfs_from_harmonics(_curve_with_threshold().points[0])
+    )
 
 
 def test_report_names_threshold_for_noise_limited():
@@ -81,7 +83,9 @@ def test_comparison_report_contains_point_details_with_values():
     a = _curve_with_threshold()
     rep = comparison_report(compare_curves(a, a))
     pt = rep["points"][0]
-    assert pt["first"]["rew_thd_pct"] == 20.0 and pt["second"]["noise_limited"]["threshold_db"] == 20.0
+    assert (
+        pt["first"]["rew_thd_pct"] == 20.0 and pt["second"]["noise_limited"]["threshold_db"] == 20.0
+    )
     assert rep["first_noise_threshold_db"] == 20.0 and rep["second_noise_threshold_db"] == 20.0
 
 
@@ -113,7 +117,9 @@ def test_sample_rate_must_be_finite_in_model():
 
 
 def test_oversized_offset_is_nonfinite_so_no_calibration():
-    """Übergroße Ganzzahl als spl_offset_db wird zu ±inf normalisiert und führt zu NO_CALIBRATION."""
+    """Übergroße Ganzzahl als spl_offset_db wird zu ±inf normalisiert und führt zu
+    NO_CALIBRATION.
+    """
     src = dataclasses.replace(make_source(), spl_offset_db=HUGE)
     assert src.spl_offset_db == float("inf")
     flags = measurement_flags(src, UserInput(spl_calibration_confirmed=True))
@@ -146,12 +152,21 @@ def test_thd_db_of_denormal_positive_value_is_finite():
 
 # --- Platzhalter (Entscheidung 3) ---
 
+
 def test_placeholders_are_marked_in_report():
     src = dataclasses.replace(make_source(), placeholder_fields=("rew_version", "sample_rate"))
-    raw = RawResponse.from_bytes("/measurements/x", 200, "2026-11-27T09:00:00+00:00", b"{}", placeholder=True)
+    raw = RawResponse.from_bytes(
+        "/measurements/x", 200, "2026-11-27T09:00:00+00:00", b"{}", placeholder=True
+    )
     src = dataclasses.replace(src, raw_measurement_list=raw)
-    p = DistortionPoint(freq_hz=1000.0, fund_dbfs=-60.0, noise_dbfs=-100.0, rew_thd_pct=0.0,
-                        rew_noise_pct=0.0, rew_thd_dbfs_raw=0.0)
+    p = DistortionPoint(
+        freq_hz=1000.0,
+        fund_dbfs=-60.0,
+        noise_dbfs=-100.0,
+        rew_thd_pct=0.0,
+        rew_noise_pct=0.0,
+        rew_thd_dbfs_raw=0.0,
+    )
     curve = analyze_curve(MeasurementRef("u", "t"), src, (p,), UserInput(), 20.0)
     rep = curve_report(curve)
     assert rep["metadata_placeholders"] == ["rew_version", "sample_rate"]

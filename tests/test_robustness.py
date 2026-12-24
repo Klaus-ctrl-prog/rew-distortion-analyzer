@@ -5,11 +5,14 @@ Alle Eingaben sind synthetisch. Erwartet wird jeweils eine Spezifikations-Except
 log10(0)-Fehler darf entstehen. Es wird keine Plausibilitätsgrenze festgelegt (§9 Nr. 16 OFFEN).
 """
 
-
 from typing import Any
 import pytest
 from rew_distortion.analysis import analyze_point
-from rew_distortion.exceptions import InvalidDataLayoutError, InvalidValueError, UnsupportedTypeError
+from rew_distortion.exceptions import (
+    InvalidDataLayoutError,
+    InvalidValueError,
+    UnsupportedTypeError,
+)
 from rew_distortion.models import DistortionPoint
 from rew_distortion.numeric import is_finite_number
 from rew_distortion.parsers import optional_number
@@ -39,10 +42,14 @@ def test_oversized_int_cell_is_invalid_value():
 
 def test_oversized_int_required_summary_field_is_invalid_value():
     raw_bytes = summary_bytes().replace(b'"sampleRate": 48000.0', b'"sampleRate": ' + b"9" * 400)
-    refs = dict(raw_version=raw("/version", b"{}"), raw_measurement_list=raw("/measurements", b"{}"),
-                raw_distortion_dbfs=raw(f"/measurements/{SYNTH_UUID}/distortion?unit=dBFS&ppo=3", b"{}"),
-                raw_distortion_pct=raw(f"/measurements/{SYNTH_UUID}/distortion?unit=percent&ppo=3", b"{}"),
-                api_version="0.9.8", ppo=3)
+    refs = dict(
+        raw_version=raw("/version", b"{}"),
+        raw_measurement_list=raw("/measurements", b"{}"),
+        raw_distortion_dbfs=raw(f"/measurements/{SYNTH_UUID}/distortion?unit=dBFS&ppo=3", b"{}"),
+        raw_distortion_pct=raw(f"/measurements/{SYNTH_UUID}/distortion?unit=percent&ppo=3", b"{}"),
+        api_version="0.9.8",
+        ppo=3,
+    )
     with pytest.raises(InvalidValueError):
         parse_summary(raw(f"/measurements/{SYNTH_UUID}", raw_bytes), **refs)
 
@@ -55,9 +62,18 @@ def test_oversized_optional_offset_becomes_no_calibration_material():
 
 # --- N2: extreme dBFS-Werte ---
 
+
 def _extreme_point(**kw) -> DistortionPoint:
-    base: dict[str, Any] = dict(freq_hz=1000.0, fund_dbfs=0.0, noise_dbfs=-100.0, rew_thd_pct=1.0, rew_noise_pct=0.1,
-                rew_thd_dbfs_raw=-40.0, harmonics_dbfs={2: -50.0}, rew_harmonics_pct={2: 0.3})
+    base: dict[str, Any] = dict(
+        freq_hz=1000.0,
+        fund_dbfs=0.0,
+        noise_dbfs=-100.0,
+        rew_thd_pct=1.0,
+        rew_noise_pct=0.1,
+        rew_thd_dbfs_raw=-40.0,
+        harmonics_dbfs={2: -50.0},
+        rew_harmonics_pct={2: 0.3},
+    )
     base.update(kw)
     return DistortionPoint(**base)
 
@@ -108,7 +124,9 @@ def test_report_on_representable_curve_has_no_exception():
 # --- N4: Strukturfälle ---
 
 def test_missing_type_is_layout_error_not_unsupported():
-    """FESTLEGUNG N4: fehlender Schlüssel type ist ein Strukturfehler; vorhandener falscher Typ ist UNSUPPORTED_TYPE."""
+    """FESTLEGUNG N4: fehlender Schlüssel type ist ein Strukturfehler; vorhandener falscher Typ
+    ist UNSUPPORTED_TYPE.
+    """
     raw_bytes = b'{"columnHeaders": [], "data": []}'
     with pytest.raises(InvalidDataLayoutError):
         parse_distortion(raw_bytes, "dBFS")
@@ -116,7 +134,9 @@ def test_missing_type_is_layout_error_not_unsupported():
 
 def test_wrong_type_value_is_unsupported_type():
     with pytest.raises(UnsupportedTypeError):
-        parse_distortion(distortion_bytes([[1000.0, -60.0, -70.0, -90.0]], type_="IMD vs level"), "dBFS")
+        parse_distortion(
+            distortion_bytes([[1000.0, -60.0, -70.0, -90.0]], type_="IMD vs level"), "dBFS"
+        )
 
 
 def test_non_object_document_is_layout_error():
@@ -126,4 +146,6 @@ def test_non_object_document_is_layout_error():
 
 def test_correct_type_still_parses():
     assert TYPE == "THD vs frequency with stimulus sine sweep"
-    assert len(parse_distortion(distortion_bytes([[1000.0, -60.0, -70.0, -90.0]]), "dBFS").rows) == 1
+    assert (
+        len(parse_distortion(distortion_bytes([[1000.0, -60.0, -70.0, -90.0]]), "dBFS").rows) == 1
+    )

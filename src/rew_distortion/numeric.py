@@ -14,7 +14,9 @@ from .exceptions import InvalidValueError
 
 
 def is_finite_number(x: object) -> TypeGuard[int | float]:
-    """True für endliche int/float ohne bool. Übergroße Ganzzahlen sind nicht darstellbar, also nicht endlich (N1)."""
+    """True für endliche int/float ohne bool. Übergroße Ganzzahlen sind nicht darstellbar, also
+    nicht endlich (N1).
+    """
     if isinstance(x, bool) or not isinstance(x, (int, float)):
         return False
     try:

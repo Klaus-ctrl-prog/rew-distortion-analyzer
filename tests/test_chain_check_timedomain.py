@@ -28,8 +28,23 @@ FS = 8000
 N = 8000  # 1-Hz-Raster, ganzzahlige Frequenzen kohärent
 SETTLE = 2000
 # Fundamentale mit 2·f und teils 3·f auf dem Raster; 3·f < Nyquist für f ≤ 1250 Hz.
-GRID = [125.0, 160.0, 200.0, 250.0, 320.0, 400.0, 500.0, 640.0, 800.0, 1000.0, 1250.0, 1600.0, 2000.0,
-        2500.0, 3200.0]
+GRID = [
+    125.0,
+    160.0,
+    200.0,
+    250.0,
+    320.0,
+    400.0,
+    500.0,
+    640.0,
+    800.0,
+    1000.0,
+    1250.0,
+    1600.0,
+    2000.0,
+    2500.0,
+    3200.0,
+]
 FUND_GRID = [f for f in GRID if 3 * f < FS / 2]
 AMP = 0.5
 
@@ -123,7 +138,11 @@ def test_literal_hand_calculation():
     near_mic = _lit([(200.0, -14.0), (400.0, -14.0)], {200.0: {2: -48.0}})
     (r_spk,) = [r for r in distance_test(near_spk, far, harmonics=(2,)) if r.freq_hz == 200.0]
     (r_mic,) = [r for r in distance_test(near_mic, far, harmonics=(2,)) if r.freq_hz == 200.0]
-    assert (r_spk.delta_rel_db, r_spk.predicted_speaker_db, r_spk.predicted_mic_db) == (0.0, 0.0, 6.0)
+    assert (r_spk.delta_rel_db, r_spk.predicted_speaker_db, r_spk.predicted_mic_db) == (
+        0.0,
+        0.0,
+        6.0,
+    )
     assert r_spk.verdict == SPEAKER and not r_spk.interpolated
     assert r_mic.delta_rel_db == 6.0 and r_mic.verdict == MIC_DISTORTION_DOMINANT
 
@@ -151,12 +170,14 @@ def test_interpolated_points_do_not_decide_overall():
     h3 = [r for r in res if r.harmonic == 3 and r.freq_hz == 200.0]
     assert h3 and all(r.interpolated for r in h3)
     s = summarize(res)
-    assert s["n_mic"] == 0 and s["overall"] == INCONCLUSIVE  # nur 1 gewerteter Punkt (< MIN_VERDICT_POINTS)
+    assert (
+        s["n_mic"] == 0 and s["overall"] == INCONCLUSIVE
+    )  # nur 1 gewerteter Punkt (< MIN_VERDICT_POINTS)
 
 
 def test_single_mic_point_does_not_decide_overall():
     """Befund 3: ein einzelner MIC-Punkt unter vielen SPEAKER-Punkten kippt das Urteil nicht."""
-    freqs = [100.0 * 2 ** k for k in range(7)]
+    freqs = [100.0 * 2**k for k in range(7)]
     far = _lit([(f, -20.0) for f in freqs], {f: {2: -60.0} for f in freqs[:6]})
     near_h = {f: {2: -54.0} for f in freqs[:6]}
     near_h[freqs[0]] = {2: -48.0}

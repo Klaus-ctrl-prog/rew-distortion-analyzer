@@ -34,7 +34,8 @@ Bekannte Einschraenkungen:
     Umgebungsvariablen wie %USERPROFILE%) werden nicht erkannt.
   - Fehler beim Wiederoeffnen des Journals oder beim Protokollieren der Manifest-Ereignisse
     verhindern den Abschlussmarker (kein COMPLETE). Nur auf der Konsole sichtbar bleiben Fehler
-    beim Protokollieren von completion_marker_written und beim abschliessenden Schliessen des Journals.
+    beim Protokollieren von completion_marker_written und beim abschliessenden Schliessen des
+    Journals.
   - Bei TIMEOUT_DURING_READ und READ_ERROR liefert urllib keine Teilbytes.
   - Scheitert die Speicherung eines Body, gilt die Transportpruefung als FAILED (Abweichung
     von einer reinen Antwortpruefung; so bleibt validation_status konsistent).
@@ -70,7 +71,13 @@ LOCAL_ROOT = DEFAULT_LOCAL_ROOT  # wird in main() durch --local-root ersetzt
 
 # (Nr, UUID, Titel, rewVersion, containingFileName) - vom Projektleiter bestaetigt
 MEASUREMENTS = [
-    (1, "d098ae5a-5c00-4c2e-bfa7-3bb998559f00", "L+R Feb 2", "V5.40 beta 115", "6eq 135° bei trennfrequenz 90hz.mdat"),
+    (
+        1,
+        "d098ae5a-5c00-4c2e-bfa7-3bb998559f00",
+        "L+R Feb 2",
+        "V5.40 beta 115",
+        "6eq 135° bei trennfrequenz 90hz.mdat",
+    ),
     (2, "801903df-f73f-43d5-978b-424656061804", "mt re", "V5.20.13", "18 Sinus Messungen.mdat"),
     (3, "22a6c441-c2d5-450b-b03e-db60274735d1", "mt li", "V5.20.13", "18 Sinus Messungen.mdat"),
     (4, "71d1e532-c55e-4507-9714-23e9d607e2b9", "bass", "V5.20.13", "18 Sinus Messungen.mdat"),
@@ -78,15 +85,28 @@ MEASUREMENTS = [
     (6, "f82b413e-21f1-461b-9836-af5e8936861c", "6", "V5.20.13", "18 Sinus Messungen.mdat"),
     (7, "c6c0bd3e-0e4c-436f-a40b-6cbb12397a8d", "ht li", "V5.20.13", "18 Sinus Messungen.mdat"),
     (8, "6e4fd194-a292-4552-8855-5819de96a43a", "ht re", "V5.20.13", "18 Sinus Messungen.mdat"),
-    (9, "b2753155-3e57-4de5-8bba-2f312f7c631a", "04.02.23 10:01", "V5.20.13", "18 Sinus Messungen.mdat"),
+    (
+        9,
+        "b2753155-3e57-4de5-8bba-2f312f7c631a",
+        "04.02.23 10:01",
+        "V5.20.13",
+        "18 Sinus Messungen.mdat",
+    ),
 ]
 TYPE = "THD vs frequency with stimulus sine sweep"
 HARM = [f"H{n}" for n in range(2, 10)]
 HEADERS = {
-    "dBFS": ["Freq (Hz)", "Fundamental (dBFS)", "THD (dBFS)", "Noise (dBFS)"] + [f"{h} (dBFS)" for h in HARM],
-    "percent": ["Freq (Hz)", "Fundamental (dB)", "THD (%)", "Noise (%)"] + [f"{h} (%)" for h in HARM],
+    "dBFS": ["Freq (Hz)", "Fundamental (dBFS)", "THD (dBFS)", "Noise (dBFS)"]
+    + [f"{h} (dBFS)" for h in HARM],
+    "percent": ["Freq (Hz)", "Fundamental (dB)", "THD (%)", "Noise (%)"]
+    + [f"{h} (%)" for h in HARM],
 }
-EXPECTED_COUNTS = {"rows": 270, "rows_with_harmonics": 251, "hn_values": 1715, "noise_values": 270}  # bestaetigt durch capture_20261127T112555906373Z (19 NO_HARMONICS-Zeilen)
+EXPECTED_COUNTS = {
+    "rows": 270,
+    "rows_with_harmonics": 251,
+    "hn_values": 1715,
+    "noise_values": 270,
+}  # bestaetigt durch capture_20261127T112555906373Z (19 NO_HARMONICS-Zeilen)
 # Belegt in doc.json (MeasurementSummary) und in den Abrufen vom 27.11.2026.
 # containingFileName = nur Dateiname (Identitaet); containingFilePath = voller lokaler Pfad
 # (wird nie verwendet und nie ausgegeben).
@@ -115,22 +135,63 @@ GIT_CANDIDATE_PATHS = {"/version"} | {
     _distortion_path(m[1], u) for m in MEASUREMENTS for u in ("dBFS", "percent")
 }
 
-STATUS_FIELDS = ("request_status", "write_status", "meta_status",
-                 "transport_status", "validation_status", "git_copy_status")
+STATUS_FIELDS = (
+    "request_status",
+    "write_status",
+    "meta_status",
+    "transport_status",
+    "validation_status",
+    "git_copy_status",
+)
 STATUS_VALUES = {
-    "request_status": {"SENT", "RESPONSE_RECEIVED", "HTTP_ERROR_RESPONSE", "TRANSPORT_ERROR", "TIMEOUT",
-                       "TIMEOUT_DURING_READ", "READ_ERROR", "INCOMPLETE_READ", "PROTOCOL_ERROR",
-                       "URL_MISMATCH", "FETCH_EXCEPTION", "ABORTED_UNEXPECTED"},
-    "write_status": {"WRITTEN_VERIFIED", "REFUSED_EXISTS", "WRITE_FAILED_POSSIBLY_PARTIAL",
-                     "READBACK_FAILED", "READBACK_MISMATCH", "STORE_EXCEPTION", "NOT_APPLICABLE",
-                     "ABORTED_UNEXPECTED"},
-    "meta_status": {"WRITTEN", "META_REFUSED_EXISTS", "META_REFUSED_ABS_PATH",
-                    "META_FAILED_POSSIBLY_PARTIAL", "NOT_APPLICABLE", "ABORTED_UNEXPECTED"},
+    "request_status": {
+        "SENT",
+        "RESPONSE_RECEIVED",
+        "HTTP_ERROR_RESPONSE",
+        "TRANSPORT_ERROR",
+        "TIMEOUT",
+        "TIMEOUT_DURING_READ",
+        "READ_ERROR",
+        "INCOMPLETE_READ",
+        "PROTOCOL_ERROR",
+        "URL_MISMATCH",
+        "FETCH_EXCEPTION",
+        "ABORTED_UNEXPECTED",
+    },
+    "write_status": {
+        "WRITTEN_VERIFIED",
+        "REFUSED_EXISTS",
+        "WRITE_FAILED_POSSIBLY_PARTIAL",
+        "READBACK_FAILED",
+        "READBACK_MISMATCH",
+        "STORE_EXCEPTION",
+        "NOT_APPLICABLE",
+        "ABORTED_UNEXPECTED",
+    },
+    "meta_status": {
+        "WRITTEN",
+        "META_REFUSED_EXISTS",
+        "META_REFUSED_ABS_PATH",
+        "META_FAILED_POSSIBLY_PARTIAL",
+        "NOT_APPLICABLE",
+        "ABORTED_UNEXPECTED",
+    },
     "transport_status": {"OK", "FAILED", "NOT_APPLICABLE", "ABORTED_UNEXPECTED"},
-    "validation_status": {"OK", "TRANSPORT_FAILED", "JSON_ERROR", "FAILED", "SKIPPED_AFTER_ABORT",
-                          "ABORTED_UNEXPECTED"},
-    "git_copy_status": {"NOT_APPLICABLE", "COPIED_VERIFIED", "NOT_COPIED_INVALID", "COPY_FAILED",
-                        "SKIPPED_AFTER_ABORT"},
+    "validation_status": {
+        "OK",
+        "TRANSPORT_FAILED",
+        "JSON_ERROR",
+        "FAILED",
+        "SKIPPED_AFTER_ABORT",
+        "ABORTED_UNEXPECTED",
+    },
+    "git_copy_status": {
+        "NOT_APPLICABLE",
+        "COPIED_VERIFIED",
+        "NOT_COPIED_INVALID",
+        "COPY_FAILED",
+        "SKIPPED_AFTER_ABORT",
+    },
 }
 REQUEST_TERMINAL = STATUS_VALUES["request_status"] - {"SENT"}
 META_FIELDS = ("request_path", "http_status", "fetched_at_utc", "byte_length", "raw_sha256")
@@ -183,9 +244,12 @@ def _is_closing(text: str, q: int, quote: str) -> bool:
 
 
 def _quoted_end(text: str, s: int, quote: str) -> int:
-    """Ende einer in Anfuehrungszeichen stehenden Spanne. Kandidat ist ein gleiches Anfuehrungszeichen,
-    dem Textende, Whitespace oder ein Trenner (, ) ] } : ;) folgt. Ein Kandidat q wird nur akzeptiert,
-    wenn das Segment von q+1 bis zum naechsten Kandidaten (oder bis Zeilenende) weder \\ noch / enthaelt;
+    """Ende einer in Anfuehrungszeichen stehenden Spanne. Kandidat ist ein gleiches
+    Anfuehrungszeichen,
+    dem Textende, Whitespace oder ein Trenner (, ) ] } : ;) folgt. Ein Kandidat q wird nur
+    akzeptiert,
+    wenn das Segment von q+1 bis zum naechsten Kandidaten (oder bis Zeilenende)
+    weder \\ noch / enthaelt;
     sonst wird der naechste Kandidat geprueft. Zusatz: Verworfen wird ein Kandidat auch, wenn das
     Segment bis zum naechsten Kandidaten nicht leer ist und dieser am Textende oder vor einem
     Zeilenende steht. Ohne akzeptierten Kandidaten: Zeilenende."""
@@ -206,7 +270,8 @@ def _quoted_end(text: str, s: int, quote: str) -> int:
 
 def _path_spans(text: str) -> list[tuple[int, int]]:
     """Spannen absoluter Pfade. Steht vor dem Pfad ein Anfuehrungszeichen, endet die Spanne beim
-    passenden schliessenden Anfuehrungszeichen (siehe _quoted_end), sonst am Zeilenende bzw. Textende."""
+    passenden schliessenden Anfuehrungszeichen (siehe _quoted_end), sonst am Zeilenende bzw.
+    Textende."""
     spans: list[tuple[int, int]] = []
     for m in _PATH_START.finditer(text):
         s = m.start()
@@ -241,7 +306,9 @@ class NoRedirectHandler(urllib.request.HTTPRedirectHandler):
         return None
 
 
-OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirectHandler())  # keine Proxys
+OPENER = urllib.request.build_opener(
+    urllib.request.ProxyHandler({}), NoRedirectHandler()
+)  # keine Proxys
 
 
 def now() -> str:
@@ -249,7 +316,9 @@ def now() -> str:
 
 
 def sanitize(text: str) -> str:
-    """Ersetzt LOCAL_ROOT/REPO (auch doppelt-escaped) und alle erkannten Pfadspannen durch <PATH>."""
+    """Ersetzt LOCAL_ROOT/REPO (auch doppelt-escaped) und alle erkannten Pfadspannen durch
+    <PATH>.
+    """
     for p in (str(LOCAL_ROOT), str(REPO)):
         text = text.replace(p.replace("\\", "\\\\"), "<PATH>").replace(p, "<PATH>")
     for s, e in reversed(_path_spans(text)):
@@ -278,7 +347,8 @@ def find_abs_paths(obj, ctx: str = "") -> list:
 
 
 def _err(exc: BaseException, step: str) -> dict:
-    """Strukturierte Fehlerinfo: nur Klassennamen, int-Fehlercodes und ein fester Schritt-Bezeichner.
+    """Strukturierte Fehlerinfo: nur Klassennamen, int-Fehlercodes und ein fester
+    Schritt-Bezeichner.
     Keine Meldungstexte, keine Argumente, keine Dateinamen."""
     def _code(v):
         return v if isinstance(v, int) and not isinstance(v, bool) else None
@@ -287,16 +357,21 @@ def _err(exc: BaseException, step: str) -> dict:
         cause = exc.reason
     elif isinstance(exc.__cause__, BaseException):
         cause = exc.__cause__
-    return {"step": step, "exception": type(exc).__name__, "errno": _code(getattr(exc, "errno", None)),
-            "cause": type(cause).__name__ if cause is not None else None,
-            "cause_errno": _code(getattr(cause, "errno", None))}
+    return {
+        "step": step,
+        "exception": type(exc).__name__,
+        "errno": _code(getattr(exc, "errno", None)),
+        "cause": type(cause).__name__ if cause is not None else None,
+        "cause_errno": _code(getattr(cause, "errno", None)),
+    }
 
 
 class Journal:
     """Append-only-Ereignisprotokoll. Fehler beim Schreiben/Schliessen werden gesammelt.
 
     Ablauf am Ende: schliessen -> Fehler ins Manifest -> im Anhaengemodus ("ab", bestehender
-    Inhalt bleibt unveraendert) erneut oeffnen fuer die Manifest-Ereignisse -> endgueltig schliessen.
+    Inhalt bleibt unveraendert) erneut oeffnen fuer die Manifest-Ereignisse -> endgueltig
+    schliessen.
     """
 
     def __init__(self, path: Path):
@@ -308,14 +383,28 @@ class Journal:
         event = {"t": now(), **event}
         hits = find_abs_paths(event, "journal")
         if hits:  # niemals Pfade ins Journal; Ereignis entschaerft protokollieren
-            event = {"t": event["t"], "event": "journal_event_redacted",
-                     "orig_event": str(event.get("event")), "abs_path_fields": hits}
+            event = {
+                "t": event["t"],
+                "event": "journal_event_redacted",
+                "orig_event": str(event.get("event")),
+                "abs_path_fields": hits,
+            }
         if self._f is None:
-            self.errors.append({"step": "journal_write", "exception": None, "errno": None, "cause": None,
-                                "cause_errno": None, "skipped_event": str(event.get("event"))})
+            self.errors.append(
+                {
+                    "step": "journal_write",
+                    "exception": None,
+                    "errno": None,
+                    "cause": None,
+                    "cause_errno": None,
+                    "skipped_event": str(event.get("event")),
+                }
+            )
             return
         try:
-            self._f.write((json.dumps(event, ensure_ascii=False, sort_keys=True) + "\n").encode("utf-8"))
+            self._f.write(
+                (json.dumps(event, ensure_ascii=False, sort_keys=True) + "\n").encode("utf-8")
+            )
             self._f.flush()
             os.fsync(self._f.fileno())
         except (OSError, ValueError) as e:
@@ -379,7 +468,9 @@ def set_status(entry: dict, field: str, value: str) -> None:
         raise CaptureAbort(f"unbekanntes Statusfeld: {field}")
     cur = entry[field]
     if field == "request_status":
-        allowed = (cur == "NOT_EXECUTED" and value == "SENT") or (cur == "SENT" and value in REQUEST_TERMINAL)
+        allowed = (cur == "NOT_EXECUTED" and value == "SENT") or (
+            cur == "SENT" and value in REQUEST_TERMINAL
+        )
     else:
         allowed = cur == "PENDING" and value in STATUS_VALUES[field]
     if not allowed:
@@ -410,8 +501,11 @@ def fetch(entry: dict) -> bytes | None:
     wenn keine Antwort gelesen werden konnte. Unerwartete Ausnahmen werden NICHT abgefangen.
     """
     path = entry["request_path"]
-    req = urllib.request.Request(BASE + path, method="GET",
-                                 headers={"Accept-Encoding": "identity", "Accept": "application/json"})
+    req = urllib.request.Request(
+        BASE + path,
+        method="GET",
+        headers={"Accept-Encoding": "identity", "Accept": "application/json"},
+    )
     try:
         resp = OPENER.open(req, timeout=TIMEOUT_S)
     except urllib.error.HTTPError as e:  # 3xx/4xx/5xx: Body ist lesbar (fp nie None)
@@ -434,16 +528,20 @@ def fetch(entry: dict) -> bytes | None:
 
     is_http_error = isinstance(resp, urllib.error.HTTPError)
     h = resp.headers
-    entry.update(http_status=resp.code if is_http_error else resp.status,
-                 content_type=_san_value(h.get("Content-Type")),
-                 content_encoding_values=[_san_value(v) for v in h.get_all("Content-Encoding") or []],
-                 content_length_values=[_san_value(v) for v in h.get_all("Content-Length") or []],
-                 final_url=_san_value(resp.geturl()))
+    entry.update(
+        http_status=resp.code if is_http_error else resp.status,
+        content_type=_san_value(h.get("Content-Type")),
+        content_encoding_values=[_san_value(v) for v in h.get_all("Content-Encoding") or []],
+        content_length_values=[_san_value(v) for v in h.get_all("Content-Length") or []],
+        final_url=_san_value(resp.geturl()),
+    )
     partial = False
     try:
         with resp:
             body = resp.read()  # nach Transport-Decoding (chunked), vor JSON-Parsing
-    except http.client.IncompleteRead as e:  # Verbindungsabbruch waehrend des Lesens; Teilbytes behalten
+    except (
+        http.client.IncompleteRead
+    ) as e:  # Verbindungsabbruch waehrend des Lesens; Teilbytes behalten
         partial = True
         body = bytes(e.partial or b"")
         entry["error"] = _err(e, "fetch_read")
@@ -471,7 +569,9 @@ def fetch(entry: dict) -> bytes | None:
 
 
 def transport_check(e: dict, body: bytes) -> tuple[bool, str]:
-    """Reine Transportpruefung ohne Parsing. Bestimmt nur den Ablageordner und den Transportstatus."""
+    """Reine Transportpruefung ohne Parsing. Bestimmt nur den Ablageordner und den
+    Transportstatus.
+    """
     p = e["request_path"]
     if e["request_status"] != "RESPONSE_RECEIVED":
         return False, f"{p}: Request-Status {e['request_status']}"
@@ -545,7 +645,11 @@ def store(entry: dict, body: bytes, root: Path, folder: Path) -> None:
         return
     try:
         with open(mpath, "xb") as f:
-            f.write((json.dumps(meta, indent=2, sort_keys=True, ensure_ascii=False) + "\n").encode("utf-8"))
+            f.write(
+                (json.dumps(meta, indent=2, sort_keys=True, ensure_ascii=False) + "\n").encode(
+                    "utf-8"
+                )
+            )
             f.flush()
             os.fsync(f.fileno())
     except FileExistsError:
@@ -574,7 +678,9 @@ def _finite_number(x) -> bool:
 
 
 def check_version(doc) -> None:
-    """Exakt nach doc.json APIResponse: message (string, Pflicht), validValues (array of string, optional)."""
+    """Exakt nach doc.json APIResponse: message (string, Pflicht), validValues (array of string,
+    optional).
+    """
     if not isinstance(doc, dict):
         raise CaptureAbort("/version: kein JSON-Objekt")
     extra = set(doc) - APIRESPONSE_KEYS
@@ -659,31 +765,59 @@ def validate(entry: dict, doc, state: dict) -> None:
         state["rows"].setdefault(uuid, {})[unit] = rows
         if unit == "percent":
             a = state["rows"].get(uuid, {}).get("dBFS")
-            if a is None or [r[0] for r in a] != [r[0] for r in rows] or [len(r) for r in a] != [len(r) for r in rows]:
+            if (
+                a is None
+                or [r[0] for r in a] != [r[0] for r in rows]
+                or [len(r) for r in a] != [len(r) for r in rows]
+            ):
                 raise CaptureAbort(f"{uuid}: dBFS/percent nicht deckungsgleich (UNIT_MISMATCH)")
 
 
 def new_entry(seq: int, kind: str, uuid, path: str, storage: str, stem: str) -> dict:
-    return {"seq": seq, "kind": kind, "uuid": uuid, "request_path": path, "storage": storage, "stem": stem,
-            "request_status": "NOT_EXECUTED", "write_status": "PENDING", "meta_status": "PENDING",
-            "transport_status": "PENDING", "validation_status": "PENDING", "git_copy_status": "PENDING",
-            "status_conflicts": []}
+    return {
+        "seq": seq,
+        "kind": kind,
+        "uuid": uuid,
+        "request_path": path,
+        "storage": storage,
+        "stem": stem,
+        "request_status": "NOT_EXECUTED",
+        "write_status": "PENDING",
+        "meta_status": "PENDING",
+        "transport_status": "PENDING",
+        "validation_status": "PENDING",
+        "git_copy_status": "PENDING",
+        "status_conflicts": [],
+    }
 
 
 def is_git_candidate(e: dict) -> bool:
-    return e["storage"] == "git_candidate" and e["kind"] in GIT_CANDIDATE_KINDS and e["request_path"] in GIT_CANDIDATE_PATHS
+    return (
+        e["storage"] == "git_candidate"
+        and e["kind"] in GIT_CANDIDATE_KINDS
+        and e["request_path"] in GIT_CANDIDATE_PATHS
+    )
 
 
 def plan() -> list[dict]:
     """Die 29 geplanten Requests. Abbruch (CaptureAbort) vor jedem Request bei Abweichung."""
-    specs: list[tuple[str, str | None, str, str, str]] = [("version", None, "/version", "git_candidate", "00_version"),
-             ("measurement_list", None, "/measurements", "local_only", "00_measurements")]
+    specs: list[tuple[str, str | None, str, str, str]] = [
+        ("version", None, "/version", "git_candidate", "00_version"),
+        ("measurement_list", None, "/measurements", "local_only", "00_measurements"),
+    ]
     for nr, uuid, *_ in MEASUREMENTS:
         stem = f"{nr:02d}_{uuid}"
         specs.append(("summary", uuid, f"/measurements/{uuid}", "local_only", f"{stem}_summary"))
         for unit in ("dBFS", "percent"):
-            specs.append((f"distortion_{unit}", uuid, _distortion_path(uuid, unit), "git_candidate",
-                          f"{stem}_distortion_{unit}"))
+            specs.append(
+                (
+                    f"distortion_{unit}",
+                    uuid,
+                    _distortion_path(uuid, unit),
+                    "git_candidate",
+                    f"{stem}_distortion_{unit}",
+                )
+            )
     if len(specs) != 29 or len({s[2] for s in specs}) != 29:
         raise CaptureAbort("Plan: 29 eindeutige Requests erwartet")
     if sum(s[3] == "git_candidate" for s in specs) != 19:
@@ -732,7 +866,9 @@ def run_request(entry: dict, root: Path, journal: Journal, state: dict) -> None:
         set_status(entry, "transport_status", "NOT_APPLICABLE")
         entry["validation_error"] = sanitize(f"keine Antwort: {entry['request_status']}")
         set_status(entry, "validation_status", "TRANSPORT_FAILED")
-        journal.log(event="validation", seq=seq, result="TRANSPORT_FAILED", detail=entry["validation_error"])
+        journal.log(
+            event="validation", seq=seq, result="TRANSPORT_FAILED", detail=entry["validation_error"]
+        )
         raise CaptureAbort(f"{path}: {entry['request_status']}")
 
     # Schritt 3: Transportpruefung (rein, ohne Parsing) waehlt den Ablageordner
@@ -746,13 +882,23 @@ def run_request(entry: dict, root: Path, journal: Journal, state: dict) -> None:
         if entry["write_status"] == "PENDING":
             set_status(entry, "write_status", "STORE_EXCEPTION")
         raise
-    journal.log(event="store", seq=seq, write_status=entry["write_status"], meta_status=entry["meta_status"],
-                stored_in=entry.get("stored_in"), body_file=entry.get("body_file"),
-                meta_file=entry.get("meta_file"), write_error=entry.get("write_error"),
-                meta_error=entry.get("meta_error"), bytes_on_disk=entry.get("bytes_on_disk"))
+    journal.log(
+        event="store",
+        seq=seq,
+        write_status=entry["write_status"],
+        meta_status=entry["meta_status"],
+        stored_in=entry.get("stored_in"),
+        body_file=entry.get("body_file"),
+        meta_file=entry.get("meta_file"),
+        write_error=entry.get("write_error"),
+        meta_error=entry.get("meta_error"),
+        bytes_on_disk=entry.get("bytes_on_disk"),
+    )
 
     # Schritt 5: Transportstatus erst nach der Speicherung
-    if ok and not (entry["write_status"] == "WRITTEN_VERIFIED" and entry["meta_status"] == "WRITTEN"):
+    if ok and not (
+        entry["write_status"] == "WRITTEN_VERIFIED" and entry["meta_status"] == "WRITTEN"
+    ):
         ok = False
         reason = f"Speicherung nicht verifiziert ({entry['write_status']}/{entry['meta_status']})"
     set_status(entry, "transport_status", "OK" if ok else "FAILED")
@@ -760,7 +906,9 @@ def run_request(entry: dict, root: Path, journal: Journal, state: dict) -> None:
         entry["transport_error"] = sanitize(reason)
         entry["validation_error"] = entry["transport_error"]
         set_status(entry, "validation_status", "TRANSPORT_FAILED")
-        journal.log(event="validation", seq=seq, result="TRANSPORT_FAILED", detail=entry["validation_error"])
+        journal.log(
+            event="validation", seq=seq, result="TRANSPORT_FAILED", detail=entry["validation_error"]
+        )
         raise CaptureAbort(f"{path}: {reason}")
 
     # Schritt 6: JSON aus der GESPEICHERTEN Datei; Rohbytes bleiben unveraendert
@@ -770,7 +918,9 @@ def run_request(entry: dict, root: Path, journal: Journal, state: dict) -> None:
     except (ValueError, OSError, RecursionError) as e:
         entry["validation_error"] = _err(e, "json_parse")
         set_status(entry, "validation_status", "JSON_ERROR")
-        journal.log(event="validation", seq=seq, result="JSON_ERROR", detail=entry["validation_error"])
+        journal.log(
+            event="validation", seq=seq, result="JSON_ERROR", detail=entry["validation_error"]
+        )
         raise CaptureAbort(f"{path}: JSON nicht lesbar") from None
 
     # Schritt 7: fachliche Pruefung
@@ -816,7 +966,11 @@ def phase2_git_copies(entries: list, root: Path, journal: Journal) -> None:
     for e in entries:
         if not is_git_candidate(e):
             continue
-        if not (e["transport_status"] == "OK" and e["validation_status"] == "OK" and e["stored_in"] == "originals"):
+        if not (
+            e["transport_status"] == "OK"
+            and e["validation_status"] == "OK"
+            and e["stored_in"] == "originals"
+        ):
             set_status(e, "git_copy_status", "NOT_COPIED_INVALID")
             continue
         try:
@@ -824,16 +978,22 @@ def phase2_git_copies(entries: list, root: Path, journal: Journal) -> None:
         except (OSError, CaptureAbort) as ex:
             e["copy_error"] = _err(ex, "git_copy")
             set_status(e, "git_copy_status", "COPY_FAILED")
-            journal.log(event="git_copy", seq=e["seq"], result="COPY_FAILED", detail=e["copy_error"])
+            journal.log(
+                event="git_copy", seq=e["seq"], result="COPY_FAILED", detail=e["copy_error"]
+            )
             raise CaptureAbort(f"Kopie fehlgeschlagen (seq {e['seq']})") from None
         set_status(e, "git_copy_status", "COPIED_VERIFIED")
-        journal.log(event="git_copy", seq=e["seq"], result="COPIED_VERIFIED", copy_file=e["copy_file"])
+        journal.log(
+            event="git_copy", seq=e["seq"], result="COPIED_VERIFIED", copy_file=e["copy_file"]
+        )
         if journal.errors:
             raise CaptureAbort(f"Journal-Schreibfehler ({len(journal.errors)} Fehler)")
 
 
 def run_capture(entries: list, root: Path, journal: Journal, state: dict) -> str:
-    """Phase 1 (alle 29 Requests), Plausibilitaet, Phase 2. Leerer Rueckgabewert = Phasen erfolgreich."""
+    """Phase 1 (alle 29 Requests), Plausibilitaet, Phase 2. Leerer Rueckgabewert = Phasen
+    erfolgreich.
+    """
     for e in entries:
         try:
             run_request(e, root, journal, state)
@@ -899,15 +1059,22 @@ def _resolve(e: dict) -> None:
 
 def _consistency(e: dict) -> list[str]:
     seq = e["seq"]
-    out = [f"seq {seq}: {f} unaufgeloest ({e[f]})" for f in ("request_status", *STATUS_FIELDS)
-           if e[f] in ("PENDING", "SENT", "NOT_RUN")]
+    out = [
+        f"seq {seq}: {f} unaufgeloest ({e[f]})"
+        for f in ("request_status", *STATUS_FIELDS)
+        if e[f] in ("PENDING", "SENT", "NOT_RUN")
+    ]
     if e["git_copy_status"] == "COPIED_VERIFIED" and not (
-            is_git_candidate(e) and e["transport_status"] == "OK" and e["validation_status"] == "OK"):
+        is_git_candidate(e) and e["transport_status"] == "OK" and e["validation_status"] == "OK"
+    ):
         out.append(f"seq {seq}: COPIED_VERIFIED ohne gueltige Voraussetzungen")
     if e["kind"] in LOCAL_ONLY_KINDS and e["git_copy_status"] != "NOT_APPLICABLE":
         out.append(f"seq {seq}: lokale Art mit git_copy {e['git_copy_status']}")
     if e["validation_status"] == "OK" and not (
-            e["write_status"] == "WRITTEN_VERIFIED" and e["meta_status"] == "WRITTEN" and e["transport_status"] == "OK"):
+        e["write_status"] == "WRITTEN_VERIFIED"
+        and e["meta_status"] == "WRITTEN"
+        and e["transport_status"] == "OK"
+    ):
         out.append(f"seq {seq}: validation OK ohne verifizierte Speicherung/Transport")
     out += [f"seq {seq}: Statuskonflikt {c}" for c in e["status_conflicts"]]
     return out
@@ -998,7 +1165,8 @@ def _redact_fields(obj, ctx: str, hits: list):
 
 
 def write_manifest(root: Path, manifest: dict, journal: Journal | None) -> tuple[str, str, bool]:
-    """Primaeres Manifest; bei Fehler manifest.fallback.json mit Status ABORTED. Nichts wird geloescht.
+    """Primaeres Manifest; bei Fehler manifest.fallback.json mit Status ABORTED. Nichts wird
+    geloescht.
     Bei Pfadfund feldweise Redaktion (Status ABORTED). Liefert (Dateiname, verifizierter SHA-256,
     redaktiert) oder ("", "", redaktiert)."""
     hits: list = []
@@ -1029,9 +1197,15 @@ def _status_view(e: dict) -> dict:
 
 
 def _parse_args(argv):
-    ap = argparse.ArgumentParser(description="GET-only-Erfassung der REW-Rohantworten (Entwurf, nicht freigegeben).")
-    ap.add_argument("--local-root", type=lambda s: Path(s).resolve(), default=None,
-                    help="Ablageort ausserhalb des Repositorys (Standard: <Repo>-local/fixtures)")
+    ap = argparse.ArgumentParser(
+        description="GET-only-Erfassung der REW-Rohantworten (Entwurf, nicht freigegeben)."
+    )
+    ap.add_argument(
+        "--local-root",
+        type=lambda s: Path(s).resolve(),
+        default=None,
+        help="Ablageort ausserhalb des Repositorys (Standard: <Repo>-local/fixtures)",
+    )
     return ap.parse_args(argv)
 
 
@@ -1058,7 +1232,10 @@ def main(argv=None) -> int:
     try:
         root.mkdir(parents=True, exist_ok=False)  # neue Erfassung, nie ueberschreiben
     except OSError as ex:
-        print("ABBRUCH vor dem ersten Request:", json.dumps(_err(ex, "preflight_mkdir"), ensure_ascii=False))
+        print(
+            "ABBRUCH vor dem ersten Request:",
+            json.dumps(_err(ex, "preflight_mkdir"), ensure_ascii=False),
+        )
         return 2
 
     state: dict = {"rows": {}, "plausibility_ok": False, "dirs": {}}
@@ -1096,30 +1273,46 @@ def main(argv=None) -> int:
     inconsistencies = finalize_statuses(entries)
     for e in entries:
         _jlog(journal, event="finalize", seq=e["seq"], **_status_view(e))
-    _jlog(journal, event="capture_finished", run_result=run_result, reason=reason, interrupted=interrupted)
+    _jlog(
+        journal,
+        event="capture_finished",
+        run_result=run_result,
+        reason=reason,
+        interrupted=interrupted,
+    )
     if journal is not None:
         journal.close()  # Schliessfehler landen in journal.errors -> Manifest
     _ACTIVE_JOURNAL = None
     journal_errors = list(journal.errors) if journal is not None else ["Journal nicht angelegt"]
     overall = overall_status(entries, inconsistencies, journal_errors, state["plausibility_ok"])
     verified = sum(e["write_status"] == "WRITTEN_VERIFIED" for e in entries)
-    # Das Manifest selbst traegt nie "COMPLETE"; die Vollstaendigkeit belegt erst capture_complete.json.
+    # Das Manifest selbst traegt nie "COMPLETE"; die Vollstaendigkeit belegt erst
+    # capture_complete.json.
     manifest_status = "PENDING_CONFIRMATION" if overall == "COMPLETE" else overall
     manifest = {
-        "capture_id": capture_id, "status": manifest_status, "reason": reason, "run_result": run_result,
-        "interrupted": interrupted, "started_at_utc": started, "finished_at_utc": now(),
-        "base_url": BASE, "ppo": PPO, "python": sys.version.split()[0],
+        "capture_id": capture_id,
+        "status": manifest_status,
+        "reason": reason,
+        "run_result": run_result,
+        "interrupted": interrupted,
+        "started_at_utc": started,
+        "finished_at_utc": now(),
+        "base_url": BASE,
+        "ppo": PPO,
+        "python": sys.version.split()[0],
         "planned": len(entries),
         "received": sum(e["request_status"] == "RESPONSE_RECEIVED" for e in entries),
         "verified": verified,
         "inconsistencies": inconsistencies,
         "reason_error": reason_error,
         "journal_errors": journal_errors,
-        "journal_note": ("Ereignisse zum Schreiben des Manifests werden danach im Anhaengemodus an das "
-                         "Journal angefuegt. Fehler beim Wiederoeffnen des Journals oder beim Protokollieren "
-                         "der Manifest-Ereignisse verhindern den Abschlussmarker (kein COMPLETE). Nur auf der "
-                         "Konsole sichtbar bleiben Fehler beim Protokollieren von completion_marker_written "
-                         "und beim abschliessenden Schliessen des Journals."),
+        "journal_note": (
+            "Ereignisse zum Schreiben des Manifests werden danach im Anhaengemodus an das "
+            "Journal angefuegt. Fehler beim Wiederoeffnen des Journals oder beim Protokollieren "
+            "der Manifest-Ereignisse verhindern den Abschlussmarker (kein COMPLETE). Nur auf der "
+            "Konsole sichtbar bleiben Fehler beim Protokollieren von completion_marker_written "
+            "und beim abschliessenden Schliessen des Journals."
+        ),
         "responses": entries,
     }
     n_before = len(journal_errors)
@@ -1127,14 +1320,29 @@ def main(argv=None) -> int:
         journal.reopen_append()
     manifest_file, manifest_sha, manifest_redacted = write_manifest(root, manifest, journal)
     marker_file = ""
-    if overall == "COMPLETE" and manifest_file == "manifest.json" and not manifest_redacted and not (
-            journal is not None and journal.errors[n_before:]):
+    if (
+        overall == "COMPLETE"
+        and manifest_file == "manifest.json"
+        and not manifest_redacted
+        and not (journal is not None and journal.errors[n_before:])
+    ):
         try:  # einziger Ort fuer capture_complete.json; nur nach verifiziertem Primaer-Manifest
-            _write_json_verified(root / "capture_complete.json", {
-                "capture_id": capture_id, "status": "COMPLETE",
-                "manifest_file": "manifest.json", "manifest_sha256": manifest_sha})
+            _write_json_verified(
+                root / "capture_complete.json",
+                {
+                    "capture_id": capture_id,
+                    "status": "COMPLETE",
+                    "manifest_file": "manifest.json",
+                    "manifest_sha256": manifest_sha,
+                },
+            )
             marker_file = "capture_complete.json"
-            _jlog(journal, event="completion_marker_written", file=marker_file, manifest_sha256=manifest_sha)
+            _jlog(
+                journal,
+                event="completion_marker_written",
+                file=marker_file,
+                manifest_sha256=manifest_sha,
+            )
         except (OSError, ValueError, TypeError) as e:
             _jlog(journal, event="completion_marker_failed", error=_err(e, "marker_write"))
     final = "COMPLETE" if marker_file else "ABORTED"
@@ -1142,10 +1350,25 @@ def main(argv=None) -> int:
         journal.close()
     late = journal.errors[n_before:] if journal is not None else []
     if late:
-        print("Journal-Fehler nach dem Manifest (nicht im Manifest enthalten):", len(late), "Eintraege:",
-              json.dumps(late, ensure_ascii=False))
-    print(final, "|", reason or "-", "|", f"{verified}/{len(entries)} verifiziert", "|",
-          capture_id, "|", manifest_file or "MANIFEST FEHLT", "|", marker_file or "KEIN ABSCHLUSSMARKER")
+        print(
+            "Journal-Fehler nach dem Manifest (nicht im Manifest enthalten):",
+            len(late),
+            "Eintraege:",
+            json.dumps(late, ensure_ascii=False),
+        )
+    print(
+        final,
+        "|",
+        reason or "-",
+        "|",
+        f"{verified}/{len(entries)} verifiziert",
+        "|",
+        capture_id,
+        "|",
+        manifest_file or "MANIFEST FEHLT",
+        "|",
+        marker_file or "KEIN ABSCHLUSSMARKER",
+    )
     if interrupted:
         return 130
     if final == "COMPLETE":

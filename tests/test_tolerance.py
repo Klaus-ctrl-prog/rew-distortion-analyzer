@@ -2,17 +2,24 @@
 
 import pytest
 from rew_distortion.exceptions import InvalidValueError
-from rew_distortion.validation.tolerance import on_quantum_grid, rew_percent_quantum, tolerance_bound
+from rew_distortion.validation.tolerance import (
+    on_quantum_grid,
+    rew_percent_quantum,
+    tolerance_bound,
+)
 
 
-@pytest.mark.parametrize("x, q", [
-    (0.0099, 0.0001),   # §8.2 Intervallgrenzen
-    (0.01, 0.001),
-    (0.999, 0.001),
-    (1.0, 0.01),
-    (9.99, 0.01),
-    (10.0, 0.1),
-])
+@pytest.mark.parametrize(
+    "x, q",
+    [
+        (0.0099, 0.0001),  # §8.2 Intervallgrenzen
+        (0.01, 0.001),
+        (0.999, 0.001),
+        (1.0, 0.01),
+        (9.99, 0.01),
+        (10.0, 0.1),
+    ],
+)
 def test_quantum_interval_boundaries(x, q):
     assert rew_percent_quantum(x) == q
 

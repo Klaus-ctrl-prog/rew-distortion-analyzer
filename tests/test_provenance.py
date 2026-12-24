@@ -39,8 +39,14 @@ def test_direct_constructor_rejects_non_utc_timestamp():
     """N8: Auch der direkte Konstruktor verlangt UTC."""
     body = b"x"
     with pytest.raises(ValueError):
-        RawResponse(request_path="/version", http_status=200, fetched_at_utc="2026-11-27T10:00:00+01:00",
-                    byte_length=1, raw_sha256=hashlib.sha256(body).hexdigest(), raw_bytes=body)
+        RawResponse(
+            request_path="/version",
+            http_status=200,
+            fetched_at_utc="2026-11-27T10:00:00+01:00",
+            byte_length=1,
+            raw_sha256=hashlib.sha256(body).hexdigest(),
+            raw_bytes=body,
+        )
 
 
 def test_raw_bytes_hidden_in_repr():
@@ -65,7 +71,9 @@ def test_non_utc_timestamp_rejected(ts):
 
 
 def test_z_suffix_is_utc():
-    assert RawResponse.from_bytes("/version", 200, "2026-11-27T09:46:07Z", b"x").fetched_at_utc.endswith("Z")
+    assert RawResponse.from_bytes(
+        "/version", 200, "2026-11-27T09:46:07Z", b"x"
+    ).fetched_at_utc.endswith("Z")
 
 
 def test_bool_status_rejected():

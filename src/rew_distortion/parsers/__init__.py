@@ -16,12 +16,23 @@ from __future__ import annotations
 import json
 import math
 
-from ..exceptions import InvalidDataLayoutError, InvalidValueError, MeasurementNotFoundError, UnexpectedHttpStatusError
+from ..exceptions import (
+    InvalidDataLayoutError,
+    InvalidValueError,
+    MeasurementNotFoundError,
+    UnexpectedHttpStatusError,
+)
 from ..numeric import is_finite_number
 
 _CONSTANTS = {"NaN": math.nan, "Infinity": math.inf, "-Infinity": -math.inf}
 
-__all__ = ["load_json", "is_finite_number", "optional_number", "optional_string", "check_http_status"]
+__all__ = [
+    "load_json",
+    "is_finite_number",
+    "optional_number",
+    "optional_string",
+    "check_http_status",
+]
 
 
 def _constant(token: str) -> float:
