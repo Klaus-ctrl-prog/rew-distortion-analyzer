@@ -48,11 +48,13 @@ def build_report(reference: DistortionCurve, others: Sequence[DistortionCurve]) 
     return {
         "reference_uuid": reference.ref.uuid,
         "reference_identity": durable_identity(reference, public=True),
+        "reference_measurement_flags": list(reference.quality_flags),
         "hinweis": HINWEIS,
         "comparisons": [
             {
                 **comparison_report(c),
                 "second_identity": durable_identity(o, public=True),
+                "second_measurement_flags": list(o.quality_flags),
                 "bands": band_statistics(c),
                 "profile_incomplete_freqs_hz": profile_incomplete_freqs(c),
             }
@@ -65,6 +67,22 @@ def _num(value: float | None) -> str:
     return "–" if value is None else f"{value:.4g}"
 
 
+def _flags(flags: Sequence[str]) -> str:
+    return ", ".join(flags) or "keine"
+
+
+def _noise_line(comp: dict) -> str:
+    """Berichtskopf je Vergleich nach Spezifikation §6.1, mit beiden Schwellen (N16)."""
+    share = comp["share_noise_limited"]
+    text = f"- NOISE_LIMITED: {comp['n_noise_limited']} von {comp['n_common_freqs']}"
+    if share is not None:
+        text += f" ({share:.1f} %)"
+    return (
+        f"{text}, Schwelle Referenz {_num(comp['first_noise_threshold_db'])} dB, "
+        f"Vergleich {_num(comp['second_noise_threshold_db'])} dB"
+    )
+
+
 def to_markdown(report: dict) -> str:
     lines = [
         "# Vergleichsbericht",
@@ -74,6 +92,8 @@ def to_markdown(report: dict) -> str:
         f"Referenz: `{report['reference_uuid']}` (Sitzungsschlüssel) · Daten-SHA-256 "
         f"`{report['reference_identity']['daten_sha256'][:16]}…`",
         "",
+        f"Hinweise zur Referenzmessung: {_flags(report['reference_measurement_flags'])}",
+        "",
     ]
     for comp in report["comparisons"]:
         lines += [
@@ -81,7 +101,9 @@ def to_markdown(report: dict) -> str:
             "",
             f"- Daten-SHA-256 `{comp['second_identity']['daten_sha256'][:16]}…`",
             f"- gemeinsame Frequenzen: {comp['n_common_freqs']}",
-            f"- Flags: {', '.join(comp['flags']) or 'keine'}",
+            f"- Hinweise zu dieser Messung: {_flags(comp['second_measurement_flags'])}",
+            f"- Hinweise zum Vergleich: {_flags(comp['flags'])}",
+            _noise_line(comp),
             "- PROFILE_INCOMPLETE bei Frequenzen (Hz): "
             f"{', '.join(f'{f:g}' for f in comp['profile_incomplete_freqs_hz']) or 'keine'}",
             "",
