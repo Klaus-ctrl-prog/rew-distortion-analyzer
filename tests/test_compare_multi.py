@@ -424,3 +424,34 @@ def test_markdown_shows_profile_incomplete_line(curves):
     md_none = to_markdown(build_report(a, [b]))
     assert "PROFILE_INCOMPLETE bei Frequenzen (Hz): 200" in md_hit
     assert "PROFILE_INCOMPLETE bei Frequenzen (Hz): keine" in md_none
+
+
+def test_report_shows_measurement_hints_and_noise_share(tmp_path):
+    noisy = [[*r[:3], -20.0, *r[4:]] for r in ROWS_B]
+    noisy_pct = [[*r[:3], 20.0, *r[4:]] for r in ROWS_PCT]
+    a = _dir(tmp_path / "a", UA, ROWS_A)
+    b = _dir(tmp_path / "b", UB, noisy, noisy_pct)
+    out = tmp_path / "out"
+    assert main(["--reference", a, "--out", str(out), b]) == 0
+
+    report = json.loads((out / "vergleich.json").read_text(encoding="utf-8"))
+    expected = ["CALIBRATION_UNCONFIRMED", "DUPLICATE_TITLE"]
+    assert report["reference_measurement_flags"] == expected
+    assert report["comparisons"][0]["second_measurement_flags"] == expected
+
+    text = (out / "vergleich.md").read_text(encoding="utf-8")
+    hints = "CALIBRATION_UNCONFIRMED, DUPLICATE_TITLE"
+    assert f"Hinweise zur Referenzmessung: {hints}\n" in text
+    assert f"- Hinweise zu dieser Messung: {hints}\n" in text
+    assert "- Hinweise zum Vergleich: keine\n" in text
+    assert (
+        "- NOISE_LIMITED: 3 von 3 (100.0 %), Schwelle Referenz 20 dB, Vergleich 20 dB\n" in text
+    )
+    assert "synthetisch" not in text  # Titel erscheinen weiterhin nicht
+
+
+def test_markdown_noise_share_without_common_frequency(tmp_path):
+    a = analyze_for_comparison(load_file_curve(_dir(tmp_path / "a", UA, ROWS_A[:1], ROWS_PCT[:1])))
+    b = analyze_for_comparison(load_file_curve(_dir(tmp_path / "b", UB, ROWS_B[1:], ROWS_PCT[1:])))
+    text = to_markdown(build_report(a, [b]))
+    assert "- NOISE_LIMITED: 0 von 0, Schwelle" in text

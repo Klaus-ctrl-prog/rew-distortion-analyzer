@@ -322,10 +322,15 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     report["query_finished_utc"] = _utc_now()
-    os.makedirs(args.out, exist_ok=True)
-    with open(os.path.join(args.out, "live_check.json"), "w", encoding="utf-8", newline="\n") as fh:
-        json.dump(report, fh, ensure_ascii=False, indent=2)
-        fh.write("\n")
+    try:
+        os.makedirs(args.out, exist_ok=True)
+        path = os.path.join(args.out, "live_check.json")
+        with open(path, "w", encoding="utf-8", newline="\n") as fh:
+            json.dump(report, fh, ensure_ascii=False, indent=2)
+            fh.write("\n")
+    except OSError:  # Meldung ohne Pfad
+        print("Fehler: Ausgabe nicht schreibbar", file=sys.stderr)
+        return 1
     for m in report["measurements"]:
         print(
             f"{m['title']}: {m['points_compared']}/{m['points_total']} verglichen, "

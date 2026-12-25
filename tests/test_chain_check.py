@@ -2,6 +2,7 @@
 Ursache.
 """
 
+import dataclasses
 import json
 import math
 import random
@@ -415,3 +416,16 @@ def test_cli_uuid_mode_incomplete_before_any_request(tmp_path, monkeypatch, caps
     opener = _patch_api(monkeypatch)
     assert main(["--near-uuid", U_NEAR, "--out", str(tmp_path / "o")]) == 2
     assert "MODE_INCOMPLETE" in capsys.readouterr().err and opener.requests == []
+
+
+def test_report_names_measurement_hints_and_version_mix():
+    near = _curve("00000000-0000-4000-8000-0000000000a1", lambda f: 0.0)
+    far = _curve("00000000-0000-4000-8000-0000000000a2", lambda f: -10.0)
+    old = dataclasses.replace(far.source, rew_version="V5.20.13")
+    far = dataclasses.replace(far, source=old, quality_flags=("REW_PRE_540",))
+    report = chain_check.build_chain_report(near, far)
+    assert report["near_measurement_flags"] == list(near.quality_flags)
+    assert report["far_measurement_flags"] == ["REW_PRE_540"]
+    assert report["comparison_flags"] == ["VERSION_MIX"]
+    text = chain_check.to_markdown(report)
+    assert "fern: REW_PRE_540 · zum Vergleich: VERSION_MIX" in text

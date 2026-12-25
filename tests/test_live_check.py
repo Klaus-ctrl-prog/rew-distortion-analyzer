@@ -308,3 +308,12 @@ def test_cli_settings_only_has_empty_link(tmp_path, monkeypatch):
     report = json.loads((tmp_path / "live_check.json").read_text(encoding="utf-8"))
     assert report["settings"]["linked_uuids"] == []
     assert "query_started_utc" in report and "query_finished_utc" in report
+
+
+def test_cli_unwritable_output_reports_without_path(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(lc, "_default_opener", lambda: FakeOpener(_settings_table()))
+    target = tmp_path / "belegt"
+    target.write_text("Datei statt Ordner", encoding="utf-8")
+    assert lc.main(["--settings", "--out", str(target)]) == 1
+    err = capsys.readouterr().err
+    assert "Ausgabe nicht schreibbar" in err and "belegt" not in err
