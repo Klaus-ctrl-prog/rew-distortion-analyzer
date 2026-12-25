@@ -29,7 +29,7 @@ from dataclasses import dataclass
 
 from .identity import durable_identity
 from .models import DistortionCurve, DistortionPoint
-from .quality.rules import NOISE_LIMITED
+from .quality.rules import NOISE_LIMITED, comparison_grid_flags
 
 FUNDAMENTAL_DIP_ARTIFACT = "FUNDAMENTAL_DIP_ARTIFACT"
 MIC_DISTORTION_DOMINANT = "MIC_DISTORTION_DOMINANT"
@@ -256,6 +256,9 @@ def build_chain_report(
         "far_uuid": far.ref.uuid,
         "near_identity": durable_identity(near, public=True),
         "far_identity": durable_identity(far, public=True),
+        "near_measurement_flags": list(near.quality_flags),
+        "far_measurement_flags": list(far.quality_flags),
+        "comparison_flags": list(comparison_grid_flags(near, far)),
         "repeatability_db": repeatability_db,
         "dip_threshold_db": dip_threshold_db,
         "band_hz": list(band_hz) if band_hz else None,
@@ -293,6 +296,10 @@ def to_markdown(report: dict) -> str:
         "",
         f"Gemeinsame Frequenzen: {report['n_common_freqs']} (nur nah: {report['n_near_only']}, "
         f"nur fern: {report['n_far_only']})",
+        "",
+        f"Hinweise nah: {', '.join(report['near_measurement_flags']) or 'keine'} · fern: "
+        f"{', '.join(report['far_measurement_flags']) or 'keine'} · zum Vergleich: "
+        f"{', '.join(report['comparison_flags']) or 'keine'}",
         "",
         f"**Gesamturteil: {s['overall']}** (gewertet: {s['n_judged']}, SPEAKER: {s['n_speaker']}, "
         f"MIC: {s['n_mic']}; interpolierte Punkte zählen nicht)",
