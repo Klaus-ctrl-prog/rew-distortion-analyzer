@@ -168,6 +168,99 @@ def test_oversized_response_is_file_too_large():
     assert _code(exc) == "FILE_TOO_LARGE"
 
 
+class WireOpener(FakeOpener):
+    """Exercise bounded reads in the standard library without opening a socket."""
+
+    def __init__(self, role, status, headers, body):
+        super().__init__(make_table())
+        self.url = BASE + _endpoint_paths(U)[role]
+        self.wire = f"HTTP/1.1 {status} Test\r\n{headers}\r\n".encode() + body
+        self.stream = io.BytesIO(self.wire)
+
+    def makefile(self, mode):
+        return self.stream
+
+    def open(self, request, timeout=None):
+        if request.full_url != self.url:
+            return super().open(request, timeout)
+        response = http.client.HTTPResponse(self)
+        response.begin()
+        if response.status >= 400:
+            raise urllib.error.HTTPError(
+                self.url, response.status, "Test", response.headers, response
+            )
+        return response
+
+
+@pytest.mark.parametrize("role", list(_bodies()))
+def test_complete_json_prefix_is_not_a_complete_response(role):
+    body = _bodies()[role]
+    opener = WireOpener(role, 200, f"Content-Length: {len(body) + 1}\r\n", body)
+    with pytest.raises(RewDistortionError) as exc:
+        fetch_measurement(U, opener=opener)
+    assert _code(exc) == "API_UNAVAILABLE"
+    assert opener.stream.closed
+
+
+@pytest.mark.parametrize("missing", [0, 7])
+def test_wire_404_keeps_only_complete_message(missing):
+    body = b'{"message":"missing"}'
+    opener = WireOpener("summary", 404, f"Content-Length: {len(body) + missing}\r\n", body)
+    with pytest.raises(RewDistortionError) as exc:
+        fetch_measurement(U, opener=opener)
+    assert _code(exc) == ("API_UNAVAILABLE" if missing else "MEASUREMENT_NOT_FOUND")
+    assert opener.stream.closed
+
+
+@pytest.mark.parametrize("transfer", ["length", "chunked", "close"])
+def test_wire_complete_json_keeps_raw_bytes(transfer):
+    body = VERSION + b"\r\n"
+    headers = ""
+    wire = body
+    if transfer == "length":
+        headers = f"Content-Length: {len(body)}\r\n"
+    if transfer == "chunked":
+        headers = "Transfer-Encoding: chunked\r\n"
+        wire = f"{len(body):x}\r\n".encode() + body + b"\r\n0\r\n\r\n"
+    opener = WireOpener("version", 200, headers, wire)
+    curve = fetch_measurement(U, opener=opener)
+    assert curve.source.raw_version.raw_sha256 == hashlib.sha256(body).hexdigest()
+    assert opener.stream.closed
+
+
+@pytest.mark.parametrize("field", ["", "wrong", "{n}, 1", "{n}\r\nContent-Length: 1"])
+def test_invalid_or_conflicting_lengths(field):
+    headers = "Content-Length: " + field.format(n=len(VERSION)) + "\r\n"
+    opener = WireOpener("version", 200, headers, VERSION)
+    with pytest.raises(RewDistortionError) as exc:
+        fetch_measurement(U, opener=opener)
+    assert _code(exc) == "API_UNAVAILABLE"
+    assert opener.stream.closed
+
+
+def test_zero_length_is_an_empty_body_for_the_parser():
+    opener = WireOpener("version", 200, "Content-Length: 0\r\n", b"")
+    with pytest.raises(RewDistortionError) as exc:
+        fetch_measurement(U, opener=opener)
+    assert _code(exc) == "INVALID_DATA_LAYOUT"
+
+
+def test_chunked_with_content_length_is_ambiguous():
+    headers = f"Transfer-Encoding: chunked\r\nContent-Length: {len(VERSION)}\r\n"
+    wire = f"{len(VERSION):x}\r\n".encode() + VERSION + b"\r\n0\r\n\r\n"
+    opener = WireOpener("version", 200, headers, wire)
+    with pytest.raises(RewDistortionError) as exc:
+        fetch_measurement(U, opener=opener)
+    assert _code(exc) == "API_UNAVAILABLE"
+
+
+def test_repeated_agreeing_lengths_allow_leading_zeros():
+    headers = f"content-length: 00{len(VERSION)}\r\nContent-Length: {len(VERSION)}\r\n"
+    opener = WireOpener("version", 200, headers, VERSION)
+    curve = fetch_measurement(U, opener=opener)
+    assert curve.source.raw_version.raw_sha256 == hashlib.sha256(VERSION).hexdigest()
+
+
 class BrokenBody(FakeResponse):
     def read(self, n: int = -1) -> bytes:
         raise http.client.IncompleteRead(b"")

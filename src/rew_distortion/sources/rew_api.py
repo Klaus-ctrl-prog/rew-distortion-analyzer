@@ -41,27 +41,45 @@ def _default_opener():
     return urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect())
 
 
+def _read_body(response, limit: int) -> bytes:
+    """Auch bei begrenztem read() eine vorzeitig beendete Übertragung erkennen."""
+    body = response.read(limit + 1)
+    if len(body) > limit:
+        raise FileTooLargeError()
+    # HTTPResponse.read(n) kann bei vorzeitigem EOF ohne IncompleteRead zurückkehren.
+    # Bei chunked prüft http.client die Blöcke. Ohne Längenangabe gilt sonst EOF.
+    headers = getattr(response, "headers", None) or {}
+    lengths = [v for k, v in headers.items() if k.lower() == "content-length"]
+    if lengths:
+        if any(k.lower() == "transfer-encoding" for k in headers):
+            raise ApiUnavailableError()
+        for field in lengths:
+            for value in field.split(","):
+                digits = value.strip(" \t")
+                if not digits or (digits.lstrip("0") or "0") != str(len(body)):
+                    raise ApiUnavailableError()
+    return body
+
+
 def _send(opener, url: str, limit: int) -> tuple[int, bytes]:
     """Eine GET-Anfrage. Liefert Status und Bytes; Fehler ohne URL oder Antworttext."""
     request = urllib.request.Request(url, method="GET")
     try:
         with opener.open(request, timeout=TIMEOUT_S) as resp:
             status = resp.status
-            body = resp.read(limit + 1)
+            body = _read_body(resp, limit)
     except urllib.error.HTTPError as exc:
         try:
             status = exc.code
             if 300 <= status < 400:  # 3xx ohne Location erreicht redirect_request nicht
                 raise ApiRedirectRejectedError()
-            body = exc.read(limit + 1)
+            body = _read_body(exc, limit)
         except (OSError, http.client.HTTPException):
             raise ApiUnavailableError() from None
         finally:
             exc.close()
     except (urllib.error.URLError, OSError, http.client.HTTPException):  # TimeoutError ist OSError
         raise ApiUnavailableError() from None
-    if len(body) > limit:
-        raise FileTooLargeError()
     return status, body
 
 

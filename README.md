@@ -34,6 +34,13 @@ stepped or RTA data. Tests prove correct interpretation of REW data, not absolut
 accuracy. **Not yet validated against real measurements** (planned from April 2027).
 Documentation and specification are in German. MIT licensed.
 
+## Übertragungsfehler beim Abruf
+
+Bei einer vorzeitig beendeten HTTP-Antwort mit `Content-Length` bricht das Programm den
+Abruf mit `API_UNAVAILABLE` ab. Das gilt auch für gültiges JSON und Fehlerantworten.
+Bei einer Übertragung ohne Längenangabe und ohne Blockrahmen lässt sich ein vorzeitiges
+Verbindungsende allein am Datenstrom nicht erkennen.
+
 ## Umfang (Stufe 1)
 
 - THD, Harmonische H2–H9, Harmonischenprofil, Noise und Fundamentalpegel über der Frequenz
